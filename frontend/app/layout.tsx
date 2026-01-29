@@ -2,6 +2,8 @@
 
 import React, { ReactNode } from 'react'
 import Link from 'next/link'
+import { AuthProvider } from '@/contexts/AuthContext'
+import UserMenu from '@/components/auth/UserMenu'
 import './globals.css'
 
 interface RootLayoutProps {
@@ -18,16 +20,17 @@ export default function RootLayout({ children }: RootLayoutProps) {
         <meta name="description" content="Real-time ML consensus prediction dashboard" />
       </head>
       <body>
-        <div className="min-h-screen flex flex-col">
-          {/* Header */}
-          <header className="glass border-b border-white/10 sticky top-0 z-50">
-            <nav className="container h-16 flex items-center justify-between">
-              <Link href="/" className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-400 to-purple-500" />
-                <span className="font-bold text-lg gradient-text">DissentGate</span>
-              </Link>
+        <AuthProvider>
+          <div className="min-h-screen flex flex-col">
+            {/* Header */}
+            <header className="glass border-b border-white/10 sticky top-0 z-50">
+              <nav className="container h-16 flex items-center justify-between">
+                <Link href="/" className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-400 to-purple-500" />
+                  <span className="font-bold text-lg gradient-text">DissentGate</span>
+                </Link>
 
-              <div className="flex items-center gap-8">
+                <div className="flex items-center gap-8">
                 <Link
                   href="/dashboard"
                   className="text-sm text-gray-300 hover:text-white transition-smooth"
@@ -52,6 +55,9 @@ export default function RootLayout({ children }: RootLayoutProps) {
                 >
                   Settings
                 </Link>
+                
+                {/* User Menu */}
+                <UserMenu />
               </div>
             </nav>
           </header>
@@ -66,6 +72,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
             <p>&copy; 2026 DissentGate. RWPV Consensus Engine with Multi-Agent ML.</p>
           </footer>
         </div>
+        </AuthProvider>
       </body>
     </html>
   )
