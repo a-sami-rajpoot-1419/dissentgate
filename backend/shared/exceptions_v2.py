@@ -81,3 +81,7 @@ class ConfigException(DissentGateException):
 class DatabaseException(DissentGateException):
     """Base exception for database-related errors."""
     pass
+
+
+# Alias for compatibility
+DatabaseError = DatabaseException
