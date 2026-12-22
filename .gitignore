@@ -10,8 +10,8 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+/lib/
+/lib64/
 parts/
 sdist/
 var/
@@ -34,10 +34,25 @@ env/
 *~
 .DS_Store
 
-# Environment variables
+# Secrets: real values live only in untracked .env files
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+id_rsa*
+id_ed25519*
+credentials*.json
+service-account*.json
+secrets.*
+.supabase/
+.vercel/
+
+# Local security reports
+.secops-reports/
 
 # Data files
 data/raw/*
@@ -86,3 +101,11 @@ temp/
 
 # Notebook checkpoints
 .ipynb_checkpoints/
+
+# Logs and generated artifacts
+*.log
+*.pkl
+*.joblib
+
+# Local agent settings
+.claude/settings.local.json

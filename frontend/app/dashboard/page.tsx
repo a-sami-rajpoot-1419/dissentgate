@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import { getAPIClient, AgentPerformance } from '@/lib/api'
 import ProtectedRoute from '@/components/ProtectedRoute'
 
@@ -47,18 +46,12 @@ function Dashboard() {
 
   return (
     <div className="space-y-8 pb-8">
-      {/* Header with Docs Link */}
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-4xl font-bold mb-2">Dashboard</h1>
           <p className="text-gray-400">Real-time agent performance and consensus metrics</p>
         </div>
-        <Link
-          href="/docs"
-          className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition text-sm"
-        >
-          📚 Learn System
-        </Link>
       </div>
 
       {/* Error Alert */}
@@ -222,7 +215,7 @@ function Dashboard() {
       {/* Info Box */}
       <div className="glass p-4 rounded-lg border-l-4 border-indigo-500 bg-indigo-500/10">
         <p className="text-sm text-gray-300">
-          <strong>📌 Tip:</strong> All data is pulled directly from the database. Refresh the page to see updated metrics. Visit the <Link href="/docs" className="text-indigo-400 hover:underline">documentation</Link> to learn how the consensus system works.
+          <strong>📌 Tip:</strong> All data is pulled directly from the database. Refresh the page to see updated metrics.
         </p>
       </div>
     </div>

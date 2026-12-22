@@ -9,7 +9,6 @@ from .jwt import (
     create_tokens,
     verify_token,
     refresh_access_token,
-    decode_token,
     get_token_from_header,
     is_token_expired,
 )
@@ -42,7 +41,6 @@ __all__ = [
     "create_tokens",
     "verify_token",
     "refresh_access_token",
-    "decode_token",
     "get_token_from_header",
     "is_token_expired",
     # RBAC

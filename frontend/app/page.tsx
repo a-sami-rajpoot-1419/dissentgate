@@ -20,8 +20,9 @@ export default function HomePage() {
   const [stats, setStats] = useState({
     total_agents: 4,
     trained_agents: 3,
-    consensus_accuracy: 98.2,
-    avg_confidence: 0.96,
+    // Filled from the evaluation report once one exists; never hardcode results.
+    consensus_accuracy: null as number | null,
+    avg_confidence: null as number | null,
   });
 
   useEffect(() => {
@@ -32,8 +33,8 @@ export default function HomePage() {
         setStats({
           total_agents: 4,
           trained_agents: 3,
-          consensus_accuracy: 98.2,
-          avg_confidence: 0.96,
+          consensus_accuracy: null,
+          avg_confidence: null,
         });
       } catch (error) {
         console.error("System check failed:", error);
@@ -55,7 +56,7 @@ export default function HomePage() {
             className="text-center mb-12"
           >
             <div className="inline-block px-4 py-2 bg-blue-500/20 border border-blue-500/50 rounded-full text-sm font-semibold text-blue-300 mb-4">
-              ✓ Production-Ready AI Consensus System
+              Research prototype
             </div>
             <h1 className="text-5xl md:text-6xl font-bold text-white mb-6 leading-tight">
               DissentGate
@@ -156,7 +157,7 @@ export default function HomePage() {
               <div className="text-3xl font-bold text-green-400">
                 {stats.trained_agents}/{stats.total_agents}
               </div>
-              <div className="text-xs text-gray-500 mt-2">Production ready</div>
+              <div className="text-xs text-gray-500 mt-2">Prototype</div>
             </motion.div>
 
             <motion.div
@@ -170,7 +171,7 @@ export default function HomePage() {
                 Consensus Accuracy
               </div>
               <div className="text-3xl font-bold text-purple-400">
-                {stats.consensus_accuracy}%
+                {stats.consensus_accuracy === null ? "Not measured" : `${stats.consensus_accuracy}%`}
               </div>
               <div className="text-xs text-gray-500 mt-2">
                 On 1,031 SMS messages
@@ -188,7 +189,7 @@ export default function HomePage() {
                 Avg Confidence
               </div>
               <div className="text-3xl font-bold text-yellow-400">
-                {(stats.avg_confidence * 100).toFixed(0)}%
+                {stats.avg_confidence === null ? "Not measured" : `${(stats.avg_confidence * 100).toFixed(0)}%`}
               </div>
               <div className="text-xs text-gray-500 mt-2">High certainty</div>
             </motion.div>
@@ -329,7 +330,7 @@ export default function HomePage() {
                   </h3>
                   <p className="text-gray-400 text-sm">
                     Weighted votes combined using dynamic weights. Final
-                    decision made with 98.2% accuracy
+                    decision goes to the class with the most weighted votes
                   </p>
                 </div>
               </div>

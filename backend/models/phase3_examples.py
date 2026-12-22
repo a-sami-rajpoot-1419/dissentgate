@@ -255,7 +255,6 @@ def main():
     print("ALL EXAMPLES COMPLETE")
     print("=" * 80)
     print("\nNext: Phase 4 - RWPV Consensus Engine")
-    print("See PHASE_4_BLUEPRINT.py for implementation guide")
 
 
 if __name__ == "__main__":

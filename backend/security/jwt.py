@@ -14,10 +14,17 @@ load_dotenv()
 logger = logging.getLogger(__name__)
 
 # JWT Configuration
-SECRET_KEY = os.getenv("JWT_SECRET_KEY", "your-secret-key-change-in-production")
 ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("JWT_ACCESS_EXPIRE_MINUTES", "15"))
 REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("JWT_REFRESH_EXPIRE_DAYS", "7"))
+
+
+def _secret_key() -> str:
+    """Read the signing key at use time; a guessable default would let anyone forge tokens."""
+    key = os.getenv("JWT_SECRET_KEY")
+    if not key:
+        raise RuntimeError("JWT_SECRET_KEY is not set. Add it to .env (see .env.example).")
+    return key
 
 
 class TokenData:
@@ -60,7 +67,7 @@ def create_access_token(data: Dict[str, Any], expires_delta: Optional[timedelta]
     to_encode.update({"exp": expire, "type": "access"})
     
     try:
-        encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+        encoded_jwt = jwt.encode(to_encode, _secret_key(), algorithm=ALGORITHM)
         logger.debug(f"Created access token for user {data.get('sub')}")
         return encoded_jwt
     except Exception as e:
@@ -84,7 +91,7 @@ def create_refresh_token(data: Dict[str, Any]) -> str:
     to_encode.update({"exp": expire, "type": "refresh"})
     
     try:
-        encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+        encoded_jwt = jwt.encode(to_encode, _secret_key(), algorithm=ALGORITHM)
         logger.debug(f"Created refresh token for user {data.get('sub')}")
         return encoded_jwt
     except Exception as e:
@@ -143,7 +150,7 @@ def verify_token(token: str, token_type: str = "access") -> Optional[Dict[str, A
         JWTError: If token verification fails
     """
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        payload = jwt.decode(token, _secret_key(), algorithms=[ALGORITHM])
         
         # Verify token type
         if payload.get("type") != token_type:
@@ -160,9 +167,6 @@ def verify_token(token: str, token_type: str = "access") -> Optional[Dict[str, A
         
     except JWTError as e:
         logger.error(f"Token verification failed: {str(e)}")
-        return None
-    except Exception as e:
-        logger.error(f"Unexpected error verifying token: {str(e)}")
         return None
 
 
@@ -193,25 +197,6 @@ def refresh_access_token(refresh_token: str) -> Optional[str]:
     new_access_token = create_access_token(access_token_data)
     logger.info(f"Refreshed access token for user {payload.get('sub')}")
     return new_access_token
-
-
-def decode_token(token: str) -> Optional[Dict[str, Any]]:
-    """
-    Decode a token without verification (useful for debugging)
-    Use with caution - only for trusted contexts
-    
-    Args:
-        token: JWT token string
-        
-    Returns:
-        Decoded payload or None
-    """
-    try:
-        payload = jwt.decode(token, options={"verify_signature": False})
-        return payload
-    except Exception as e:
-        logger.error(f"Error decoding token: {str(e)}")
-        return None
 
 
 def get_token_from_header(auth_header: Optional[str]) -> Optional[str]:
@@ -246,7 +231,11 @@ def is_token_expired(token: str) -> bool:
     Returns:
         True if expired, False if valid or can't determine
     """
-    payload = decode_token(token)
+    try:
+        # Signature is still checked; only the expiry check is ours to make.
+        payload = jwt.decode(token, _secret_key(), algorithms=[ALGORITHM], options={"verify_exp": False})
+    except JWTError:
+        return True
     
     if not payload:
         return True

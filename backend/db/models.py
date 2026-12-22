@@ -121,8 +121,8 @@ class TokenResponse(BaseModel):
     class Config:
         schema_extra = {
             "example": {
-                "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-                "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                "access_token": "<jwt>",
+                "refresh_token": "<jwt>",
                 "token_type": "bearer",
                 "expires_in": 900,
                 "user": {

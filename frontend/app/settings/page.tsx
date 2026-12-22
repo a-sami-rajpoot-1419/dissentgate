@@ -123,7 +123,7 @@ export default function SettingsPage() {
             <span className="text-gray-400">Provider:</span> Supabase (PostgreSQL)
           </div>
           <div>
-            <span className="text-gray-400">Project:</span> jfhbgfpuusvlreucjvmf
+            <span className="text-gray-400">Project:</span> set in environment
           </div>
           <div>
             <span className="text-gray-400">Tables:</span> sessions, consensus_results,
