@@ -1153,7 +1153,7 @@ export default function Navigation() {
               <span className="text-white font-bold text-xl">S</span>
             </div>
             <h1 className="text-xl font-bold">
-              DissentGate<span className="text-primary-500">-Net</span>
+              Dissent<span className="text-primary-500">Gate</span>
             </h1>
           </div>
           

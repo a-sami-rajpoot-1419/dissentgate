@@ -54,36 +54,6 @@ secrets.*
 # Local security reports
 .secops-reports/
 
-# Data files
-data/raw/*
-data/processed/*
-data/cache/*
-!data/raw/.gitkeep
-!data/processed/.gitkeep
-!data/cache/.gitkeep
-
-# Model files
-outputs/models/*
-!outputs/models/.gitkeep
-
-# Logs
-outputs/logs/*
-!outputs/logs/.gitkeep
-
-# Reports
-outputs/reports/*
-!outputs/reports/.gitkeep
-
-# Plots
-outputs/plots/*
-!outputs/plots/.gitkeep
-
-# Node modules (for frontend)
-frontend/node_modules/
-frontend/.next/
-frontend/out/
-frontend/build/
-
 # Test coverage
 .coverage
 .pytest_cache/
@@ -109,3 +79,18 @@ temp/
 
 # Local agent settings
 .claude/settings.local.json
+
+# Datasets, trained models and local run output
+/data/
+/artifacts/
+experiments/*.lock
+
+# Website
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# Tool caches
+.mypy_cache/
+.ruff_cache/

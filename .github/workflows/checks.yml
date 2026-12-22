@@ -1,0 +1,55 @@
+name: checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - run: pipx install uv==0.14.0
+      - name: Clean install from the lock file
+        run: uv sync --locked
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run mypy
+      - run: uv run pytest
+      - name: Synthetic end-to-end run
+        run: uv run dissentgate synthetic-run --rows 8000
+      - name: Known vulnerabilities
+        run: uv export --locked --no-emit-project --format requirements-txt > /tmp/requirements.txt && uv run pip-audit --disable-pip -r /tmp/requirements.txt
+      - name: Recorded experiments are only ever added to
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # A new branch has no earlier push to compare with, so compare with main.
+          git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE=origin/main
+          for name in registry test_looks; do
+            file="experiments/$name.jsonl"
+            if git cat-file -e "$BASE:$file" 2>/dev/null; then
+              git show "$BASE:$file" > "/tmp/$name.jsonl"
+              uv run dissentgate check-record "$file" --older "/tmp/$name.jsonl"
+            else
+              uv run dissentgate check-record "$file"
+            fi
+          done
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high

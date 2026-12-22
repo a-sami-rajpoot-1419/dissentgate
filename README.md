@@ -1,28 +1,78 @@
 # DissentGate
 
-A research prototype for one question: **when several models vote on a decision, does giving more weight to the ones with a better track record actually help?**
+When several fraud models agree, act. When they disagree, ask a person.
 
-> **Status: being rebuilt.** Earlier versions of this README claimed 96.2% accuracy and production readiness. Neither was backed by a reproducible measurement, so both claims were removed. No performance figure will appear here until a script in this repo produces it.
+DissentGate is a research project about one question: **when fraud changes and the truth arrives late, can agreement between models be trusted to replace a human review?**
 
-The plan is in [docs/SCOPE.md](docs/SCOPE.md): a tool that uses agreement between fraud models to approve, block or ask a person. **None of it is built yet.** What follows describes the old code it will replace.
+> **Status: foundation only.** No model has been trained on real data, and there are no results to report. Any number the code prints today comes from made-up data and only shows that the pipeline runs.
 
-## What is here today
+## Try it
 
-- `backend/consensus/`: weighted voting. Each model's weight rises or falls depending on whether its past votes were right.
-- `backend/models/`: scikit-learn classifiers (Naive Bayes, logistic regression, random forest, SVM).
-- `backend/data/`: loader for the public [UCI SMS Spam Collection](https://archive.ics.uci.edu/dataset/228/sms+spam+collection), used as the first test problem.
-- `backend/api/`, `frontend/`: an API and a dashboard from the first version.
+You need Linux or macOS and [uv](https://docs.astral.sh/uv/).
 
-## Known problems
+```bash
+uv sync --locked
+```
 
-- `pip install -r requirements.txt` fails on conflicting `pydantic` pins, and the test suite does not pass on a clean install.
-- The text features are fitted before the train/test split, so test data leaks into training.
-- The API does not serve the same pipeline that training produces.
-- The frontend does not build: its API client was never committed.
-- Weights only change when correct answers are fed back, and models that all agree never change them.
+Train three small models on made-up payments, evaluate them and save them:
 
-## Secrets
+```bash
+uv run dissentgate synthetic-run
+```
 
-Copy `.env.example` to `.env` and fill in real values there. `.env` is gitignored. See [AGENTS.md](AGENTS.md) for the rules.
+The last two lines it prints are settings. Put them in `.env`, then start the scoring service:
 
-The original design notes are in [docs/archive](docs/archive); their figures are targets, not results.
+```bash
+uv run --env-file .env uvicorn --factory dissentgate.api:create_app
+```
+
+Send it a case with eight values (use `null` for a missing one):
+
+```bash
+curl -s localhost:8000/v1/score -H 'content-type: application/json' -d '{"features":[0.2,-1,0.5,null,1.1,0,0,0.3]}'
+```
+
+The website is in `web/`: run `npm ci`, then `npm run dev`.
+
+## How it works today
+
+```mermaid
+flowchart LR
+  A[Made-up payments] --> B[Split by time]
+  B --> C[Boosted trees]
+  B --> D[Logistic regression]
+  B --> E[Neural network]
+  C & D & E --> F[Adjusted scores]
+  F --> G{Models agree?}
+  G -->|yes| H[Approve or block]
+  G -->|no| I[Ask a person]
+```
+
+The current rule is an equal average plus a disagreement check. It is a baseline; the project's own method comes in stage 3.
+
+| Part | Where |
+|---|---|
+| Append-only experiment record, with a limit on test looks | `src/dissentgate/recorder.py` |
+| Splits that respect time | `src/dissentgate/splits.py` |
+| Models and safe model files | `src/dissentgate/models.py` |
+| Decision rule and costs | `src/dissentgate/policy.py` |
+| Measures | `src/dissentgate/metrics.py` |
+| Scoring service | `src/dissentgate/api.py` |
+
+## Not there yet
+
+Rate limits, sign-in, the database, the review queue and the final website design come in stage 6. **Do not put the service on the public internet before then.**
+
+## Read more
+
+- [Scope and stages](docs/SCOPE.md)
+- [Experiment rules](experiments/README.md)
+- [Engineering and security rules](docs/ENGINEERING.md)
+- [Decisions](docs/DECISIONS.md)
+- [Rules for contributors and AI agents](AGENTS.md)
+
+The project began as an SMS spam experiment. That code is in the git history, and its design notes are in [docs/archive](docs/archive).
+
+## Licence
+
+Code: [Apache-2.0](LICENSE). Datasets keep their own licences.

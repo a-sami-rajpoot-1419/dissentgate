@@ -1,0 +1,20 @@
+/* Plain working layout. The visual design is agreed with the owner in stage 6. */
+:root { color-scheme: light; --ink: #14110f; --muted: #55545c; --line: #d9dae3; --link: #1d2bd8; }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: #fff; font: 1rem/1.6 system-ui, sans-serif; }
+header, main, footer { max-width: 44rem; margin: 0 auto; padding: 1.25rem 1rem; }
+header { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--line); }
+footer { margin-top: 3rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; }
+nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+a { color: var(--link); }
+a:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+.name { color: var(--ink); font-weight: 700; text-decoration: none; }
+h1 { font-size: 2rem; line-height: 1.15; margin: 1.5rem 0 0.75rem; }
+h2 { font-size: 1.2rem; margin: 2rem 0 0.4rem; }
+.notice { border: 2px solid var(--ink); padding: 0.75rem 1rem; }
+.muted { color: var(--muted); }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 0.5rem; background: #fff; padding: 0.5rem; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: 0.5rem 0.75rem 0.5rem 0; border-bottom: 1px solid var(--line); }

@@ -70,7 +70,7 @@ Elliptic is public and its behaviour has been described in papers, so it is unse
 
 | Model | Its job in the group |
 |---|---|
-| LightGBM (boosted trees) | Usually the strongest on tables |
+| Boosted trees (scikit-learn's histogram version) | Usually the strongest on tables |
 | Logistic regression | Simple, stable and explainable |
 | Small neural network | A different way of seeing patterns |
 
@@ -171,7 +171,7 @@ flowchart LR
 
 Engineering and security rules are in [ENGINEERING.md](ENGINEERING.md).
 
-**The existing SMS code** is replaced, not extended. Useful parts are reused only after they pass the new checks. The rest is removed when the first new version works, and stays in git history.
+**The earlier SMS code** was removed in stage 0 and stays in git history.
 
 ## 9. Stages and points of achievement
 

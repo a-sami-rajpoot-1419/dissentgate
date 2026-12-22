@@ -1,6 +1,6 @@
 # Experiment rules and record
 
-Every training or evaluation run on real data is recorded, **including failures**. The recorder is built in stage 0, before the first real run. No real run has been recorded yet.
+Every training or evaluation run on real data is recorded, **including failures**. The recorder is `src/dissentgate/recorder.py`. No real run has been recorded yet.
 
 ## What is recorded
 
@@ -8,14 +8,14 @@ One line per run in `registry.jsonl`. Lines are added, never edited or removed. 
 
 | Group | Fields |
 |---|---|
-| Identity | `run_id`, `time_utc`, `stage`, `corrects` |
+| Identity | `run_id`, `time_utc`, `stage`, `corrects`, `prev_hash` (links each line to the one before) |
 | Reason | `hypothesis`, `change_from` (the run it is compared with) |
 | Code | `git_commit`, `uncommitted_changes`, `lockfile_hash` |
 | Data | `dataset`, `dataset_hash`, `split_id`, `rows`, `is_sample`, `simulated` (delay, blocking, reviewers) |
 | Setup | `model`, `config`, `seed` |
 | Results | `metrics` for train, tuning and, when allowed, test; `per_period` |
 | Resources | `seconds`, `peak_memory_mb`, `threads`, `hardware` |
-| Outcome | `status` (completed, failed, stopped), `finding`, `decision` (keep, reject, investigate) |
+| Outcome | `status` (completed, failed, stopped), `error`, `finding`, `decision` (keep, reject, investigate) |
 
 `test_looks.jsonl` separately records every use of a test period or the sealed dataset: who approved it, why, and which version.
 

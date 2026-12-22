@@ -1,6 +1,6 @@
 # Engineering and security rules
 
-These apply to every change. "Check" says how each rule is enforced. A rule whose check does not exist yet is **not** enforced yet; the checks are built in stage 0 unless noted.
+These apply to every change. "Check" says how each rule is enforced. A rule whose check does not exist yet is **not** enforced yet. The database, access, rate limit, log and browser scan checks come with those features in stage 6.
 
 ## Secrets and data
 
@@ -44,7 +44,7 @@ Every error has the same shape: `code`, `message`, `request_id`. Internal detail
 
 ## Models and training
 
-- Model files use safe formats: LightGBM's own text format, and plain number arrays (`.npz`, loaded with pickle disabled) for the others. **No pickle or joblib files are loaded by the app**, because opening one can run code.
+- Model files hold plain number arrays only (`.npz`, loaded with pickle disabled), and tree links are checked before use. **No pickle or joblib files are loaded by the app**, because opening one can run code.
 - A model file is loaded only if its fingerprint matches the recorded one.
 - The tested scoring code and the served scoring code are the same module. A test compares their outputs.
 - Each model has a card: purpose, data, results, limits and unsuitable uses.

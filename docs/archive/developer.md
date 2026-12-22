@@ -26,7 +26,7 @@ Complete guide for developers building and extending DissentGate.
 ### Step 1: Clone & Create Virtual Environment
 
 ```bash
-cd c:\Sami\DissentGate
+cd c:\Sami\dissentgate
 
 # Create Python virtual environment
 python -m venv venv
@@ -642,7 +642,7 @@ for i, x in enumerate(X_test):
 **Solution:**
 ```bash
 # Make sure you're running from project root
-cd c:\Sami\DissentGate
+cd c:\Sami\dissentgate
 
 # Add to Python path if needed
 export PYTHONPATH="${PYTHONPATH}:$(pwd)"
