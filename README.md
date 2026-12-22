@@ -4,6 +4,8 @@ A research prototype for one question: **when several models vote on a decision,
 
 > **Status: being rebuilt.** Earlier versions of this README claimed 96.2% accuracy and production readiness. Neither was backed by a reproducible measurement, so both claims were removed. No performance figure will appear here until a script in this repo produces it.
 
+The plan is in [docs/SCOPE.md](docs/SCOPE.md): a tool that uses agreement between fraud models to approve, block or ask a person. **None of it is built yet.** What follows describes the old code it will replace.
+
 ## What is here today
 
 - `backend/consensus/`: weighted voting. Each model's weight rises or falls depending on whether its past votes were right.

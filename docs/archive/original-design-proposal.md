@@ -1,3 +1,5 @@
+> The project's former name has been replaced with DissentGate throughout this archived file.
+
 > **Archived.** Early design notes, kept for history. Figures here are targets or illustrations, not measurements.
 
 ## **Project Proposal: DissentGate (Alpha Phase)**
