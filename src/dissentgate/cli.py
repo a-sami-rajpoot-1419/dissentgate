@@ -1,4 +1,4 @@
-"""Command line for the synthetic run, the experiment record and the BAF data."""
+"""Command line for the synthetic run, the experiment record and the research datasets."""
 
 from __future__ import annotations
 
@@ -7,69 +7,98 @@ import json
 import sys
 from pathlib import Path
 
-from dissentgate import baf, members, rolling, stage2, stage2_report, stage3, stage3_report
-from dissentgate.baf_report import write_report
+from dissentgate import (
+    baf,
+    baf_report,
+    cards,
+    cards_report,
+    members,
+    rolling,
+    stage2,
+    stage2_report,
+    stage3,
+    stage3_report,
+)
+from dissentgate.datasets import BAF, CARDS, Dataset
 from dissentgate.models import TrainingConfig
 from dissentgate.pipeline import run_synthetic
 from dissentgate.recorder import AppendOnlyLog, RecordError, Registry, check_extends
 
-RAW = Path("data/raw/baf/Base.zip")
-PREPARED = Path("data/prepared/baf-base.parquet")
 REGISTRY = Path("experiments/registry.jsonl")
-SCORES = Path("artifacts/stage3")
+RAW = {
+    "baf": Path("data/raw/baf/Base.zip"),
+    "cards": Path("data/raw/ieee/ieee-fraud-detection.zip"),
+}
+PREPARED = {
+    "baf": Path("data/prepared/baf-base.parquet"),
+    "cards": Path("data/prepared/cards.parquet"),
+}
+SCORES = {"baf": Path("artifacts/stage3"), "cards": Path("artifacts/stage3-cards")}
 
 
-def _baf(options: argparse.Namespace) -> int:
-    if options.command == "baf-report":
-        parts = baf.load_development(PREPARED)
-        options.output.parent.mkdir(parents=True, exist_ok=True)
-        options.output.write_text(write_report(parts, baf.month_sizes(PREPARED), baf.BASE))
-        print(f"Wrote {options.output}")
-        return 0
-    if options.command in ("baf-models-report", "baf-consensus-report"):
-        page, write = {
-            "baf-models-report": (Path("docs/results/stage-2.md"), stage2_report.write_report),
-            "baf-consensus-report": (Path("docs/results/stage-3.md"), stage3_report.write_report),
-        }[options.command]
-        page.parent.mkdir(parents=True, exist_ok=True)
-        page.write_text(write(Registry(REGISTRY, Path.cwd()).log.verify()))
-        print(f"Wrote {page}")
-        return 0
-    if options.command == "baf-scores":
-        registry = Registry(REGISTRY, Path.cwd())
-        tuned = stage2.tuned_config(registry.log.verify())
-        rolling.make_all(registry, baf.load_development(PREPARED), tuned, SCORES)
-        return 0
-    if options.command in ("baf-combine", "baf-ceiling", "baf-confirm"):
-        steps = {
-            "baf-combine": stage3.search,
-            "baf-ceiling": stage3.ceiling,
-            "baf-confirm": stage3.confirm,
-        }
-        step = steps[options.command]
-        step(Registry(REGISTRY, Path.cwd()), baf.load_development(PREPARED), SCORES)
-        return 0
-    if options.command == "baf-members":
-        registry, parts = Registry(REGISTRY, Path.cwd()), baf.load_development(PREPARED)
-        entries = registry.log.verify()
-        data = stage3.load_months(entries, parts, SCORES, last=max(stage3.CHOICE_MONTHS))
-        members.try_members(registry, parts, data, stage2.tuned_config(entries))
-        return 0
-    if options.command in ("baf-tune", "baf-train"):
-        registry, parts = Registry(REGISTRY, Path.cwd()), baf.load_development(PREPARED)
-        if options.command == "baf-tune":
-            stage2.tune(registry, parts)
-        else:
-            stage2.train(registry, parts, options.version)
-        return 0
-    if not RAW.exists():
-        if not options.accept_licence:
-            print(f"Read the terms at {baf.PAGE}\n{baf.LICENCE}\nThen add --accept-licence.")
+def _prepare(data: str, accepted: bool) -> int:
+    raw, prepared = RAW[data], PREPARED[data]
+    if data == "cards":
+        if not raw.exists():
+            print(f"Accept the rules at {cards.PAGE}, download all files and save them as {raw}")
             return 1
-        print("Downloading about 86 MB from Kaggle.")
-        baf.download(RAW)
-    baf.prepare(RAW, PREPARED)
-    print(f"Checked and saved {PREPARED}")
+        cards.prepare(raw, prepared)
+    else:
+        if not raw.exists():
+            if not accepted:
+                print(f"Read the terms at {baf.PAGE}\n{baf.LICENCE}\nThen add --accept-licence.")
+                return 1
+            print("Downloading about 86 MB from Kaggle.")
+            baf.download(raw)
+        baf.prepare(raw, prepared)
+    print(f"Checked and saved {prepared}")
+    return 0
+
+
+def _write(page: Path, text: str) -> int:
+    page.parent.mkdir(parents=True, exist_ok=True)
+    page.write_text(text)
+    print(f"Wrote {page}")
+    return 0
+
+
+def _research(options: argparse.Namespace) -> int:
+    """Commands named after a dataset: `baf-...` or `cards-...`."""
+    data, step = options.command.split("-", 1)
+    if step == "prepare":
+        return _prepare(data, getattr(options, "accept_licence", False))
+    registry = Registry(REGISTRY, Path.cwd())
+    entries = registry.log.verify()
+    if step == "models-report":
+        return _write(Path("docs/results/stage-2.md"), stage2_report.write_report(entries))
+    if step == "consensus-report":
+        return _write(Path("docs/results/stage-3.md"), stage3_report.write_report(entries))
+
+    source: Dataset = {"baf": BAF, "cards": CARDS}[data]
+    prepared, folder = PREPARED[data], SCORES[data]
+    parts = (baf if data == "baf" else cards).load_development(prepared)
+    if step == "report":
+        text = (
+            baf_report.write_report(parts, baf.month_sizes(prepared), baf.BASE)
+            if data == "baf"
+            else cards_report.write_report(parts, cards.period_sizes(prepared), cards.BASE)
+        )
+        return _write(Path(f"docs/data/{data}.md"), text)
+    if step == "tune":
+        stage2.tune(registry, parts, source=source)
+    elif step == "train":
+        stage2.train(registry, parts, options.version)
+    elif step == "scores":
+        tuned = stage2.tuned_config(entries, source=source)
+        rolling.make_all(registry, parts, tuned, folder, source)
+    elif step == "members":
+        last = max(stage3.CHOICE_MONTHS)
+        scores = stage3.load_months(entries, parts, folder, last, source)
+        tuned = stage2.tuned_config(entries, source=source)
+        members.try_members(registry, parts, scores, tuned, source)
+    else:
+        steps = {"combine": stage3.search, "ceiling": stage3.ceiling, "confirm": stage3.confirm}
+        steps[step](registry, parts, folder, source)
     return 0
 
 
@@ -85,8 +114,7 @@ def main(arguments: list[str] | None = None) -> int:
     check.add_argument("--older", type=Path, help="earlier copy that must be unchanged")
     prepare = commands.add_parser("baf-prepare", help="download, check and convert the BAF data")
     prepare.add_argument("--accept-licence", action="store_true", help=baf.LICENCE)
-    report = commands.add_parser("baf-report", help="write the BAF data report")
-    report.add_argument("--output", type=Path, default=Path("docs/data/baf.md"))
+    commands.add_parser("baf-report", help="write the BAF data report")
     commands.add_parser("baf-tune", help="choose settings on month 3 and record every try")
     train = commands.add_parser("baf-train", help="train and record one version of the models")
     train.add_argument("version", choices=list(stage2.VARIANTS))
@@ -97,6 +125,17 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser("baf-members", help="test whether other kinds of model add something")
     commands.add_parser("baf-consensus-report", help="write the stage 3 results from the record")
     commands.add_parser("baf-confirm", help="judge the chosen settings on month 4, once")
+    for step, what in {
+        "prepare": "check and convert the card payment data",
+        "report": "write the card data report",
+        "tune": "choose settings on period 3 and record every try",
+        "scores": "make the period by period base scores",
+        "combine": "compare ways of combining, on periods 2 and 3",
+        "ceiling": "most that weighting the models could ever save",
+        "members": "test whether other kinds of model add something",
+        "confirm": "judge the chosen settings on period 4, once",
+    }.items():
+        commands.add_parser(f"cards-{step}", help=what)
     options = parser.parse_args(arguments)
 
     if options.command == "check-record":
@@ -111,9 +150,9 @@ def main(arguments: list[str] | None = None) -> int:
         print(f"{options.path}: {len(entries)} entries, unaltered")
         return 0
 
-    if options.command.startswith("baf-"):
+    if options.command.startswith(("baf-", "cards-")):
         try:
-            return _baf(options)
+            return _research(options)
         except baf.DataError as error:
             print(f"Data problem: {error}", file=sys.stderr)
             return 1

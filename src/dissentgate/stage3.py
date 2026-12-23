@@ -1,4 +1,7 @@
-"""Stage 3: compare ways of combining the models, choose on months 2 and 3, confirm on month 4."""
+"""Stage 3: compare ways of combining the models, choose on months 2 and 3, confirm on month 4.
+
+On the card data a "month" is a period of 26 days.
+"""
 
 from __future__ import annotations
 
@@ -21,6 +24,7 @@ from dissentgate.consensus import (
     decide,
     review_needed,
 )
+from dissentgate.datasets import BAF, Dataset
 from dissentgate.metrics import mistakes_fixed_and_added
 from dissentgate.models import MODEL_NAMES
 from dissentgate.policy import Action
@@ -66,15 +70,19 @@ def candidates(family: str, stacking: Method | None = None) -> list[Method]:
 
 
 def load_months(
-    entries: list[Entry], parts: dict[str, pa.Table], folder: Path, last: int
+    entries: list[Entry],
+    parts: dict[str, pa.Table],
+    folder: Path,
+    last: int,
+    source: Dataset = BAF,
 ) -> dict[int, list[Month]]:
     """Saved forecasts per seed, up to month `last`, checked against the record."""
-    tables = rolling.by_month(parts)
+    tables = rolling.by_month(parts, source)
     # Learned from month 0 only, which no method is judged on.
-    encoder = baf.Encoder.fit(tables[0])
+    encoder = source.encode(tables[0])
     hashes = {
         (e["seed"], e["config"]["month"]): e["metrics"]["file_sha256"]
-        for e in entries
+        for e in source.runs(entries)
         if e["stage"] == rolling.STAGE and e["status"] == "completed"
     }
     result: dict[int, list[Month]] = {}
@@ -83,7 +91,7 @@ def load_months(
         result[seed] = []
         for month, columns in context.items():
             saved = rolling.load_scores(folder, seed, month, hashes[seed, month])
-            if not np.array_equal(saved["labels"], baf.labels(tables[month])):
+            if not np.array_equal(saved["labels"], source.labels(tables[month])):
                 raise baf.DataError(f"month {month}: scores and data are not in the same order")
             result[seed].append(
                 Month(
@@ -93,20 +101,23 @@ def load_months(
     return result
 
 
-def _plan(entries: list[Entry], stage: str, hypothesis: str, config: dict[str, Any]) -> RunPlan:
+def _plan(
+    entries: list[Entry], stage: str, hypothesis: str, config: dict[str, Any], source: Dataset
+) -> RunPlan:
+    entries = source.runs(entries)
     base = [e["run_id"] for e in entries if e["stage"] == rolling.STAGE]
     return RunPlan(
         stage=stage,
         hypothesis=hypothesis,
-        dataset="baf-base",
-        dataset_hash=baf.BASE.sha256,
-        split_id=rolling.SPLIT_ID,
+        dataset=source.name,
+        dataset_hash=source.sha256,
+        split_id=source.rolling_id,
         rows=sum(
             e["rows"] for e in entries if e["stage"] == rolling.STAGE and e["seed"] == SEEDS[0]
         ),
         is_sample=False,
         simulated=[
-            "answers known at the start of the next month",
+            f"answers known at the start of the next {source.unit}",
             "reviewers who are always right",
         ],
         model="consensus",
@@ -121,10 +132,12 @@ def _cost(method: Method, months: list[Month], month: int, capacity: float) -> f
     return float(1000 * case_costs(now.labels, decide(method, past, now, capacity)).mean())
 
 
-def search(registry: Registry, parts: dict[str, pa.Table], folder: Path) -> None:
+def search(
+    registry: Registry, parts: dict[str, pa.Table], folder: Path, source: Dataset = BAF
+) -> None:
     """Try every candidate on months 2 and 3. Month 4 is not even loaded."""
     entries = registry.log.verify()
-    data = load_months(entries, parts, folder, last=max(CHOICE_MONTHS))
+    data = load_months(entries, parts, folder, last=max(CHOICE_MONTHS), source=source)
     chosen: dict[str, Method] = {}
     for family in FAMILIES:
         tries = candidates(family, chosen.get("stacking"))
@@ -133,9 +146,10 @@ def search(registry: Registry, parts: dict[str, pa.Table], folder: Path) -> None
             plan = _plan(
                 entries,
                 SEARCH_STAGE,
-                f"{family}, setting {number} of {len(tries)}. Lowest average cost on months 2 and "
-                "3 with 5% reviewed wins.",
+                f"{family}, setting {number} of {len(tries)}. Lowest average cost on "
+                f"{source.unit}s 2 and 3 with 5% reviewed wins.",
                 {"family": family, "method": asdict(method), "capacity": CAPACITY},
+                source,
             )
             with registry.run(plan) as outcome, threadpool_limits(THREADS):
                 costs = {
@@ -152,14 +166,16 @@ def search(registry: Registry, parts: dict[str, pa.Table], folder: Path) -> None
             print(f"{family} {number}/{len(tries)}: {average:.1f} {shown}", flush=True)
 
 
-def ceiling(registry: Registry, parts: dict[str, pa.Table], folder: Path) -> None:
+def ceiling(
+    registry: Registry, parts: dict[str, pa.Table], folder: Path, source: Dataset = BAF
+) -> None:
     """How much could any weighting of the scores save? Measured by letting it see the answers.
 
     These numbers are not results: each method learns from the very month it is judged on. They
     are an optimistic limit that shows whether the weighting or the models hold us back.
     """
     entries = registry.log.verify()
-    data = load_months(entries, parts, folder, last=max(CHOICE_MONTHS))
+    data = load_months(entries, parts, folder, last=max(CHOICE_MONTHS), source=source)
     trees = Method("single", model=MODEL_NAMES[0])
     cheating = {
         "trees alone": trees,
@@ -173,6 +189,7 @@ def ceiling(registry: Registry, parts: dict[str, pa.Table], folder: Path) -> Non
         "The three models make too similar mistakes: even weights fitted on the answers save less "
         "than 5% against the trees alone.",
         {"methods": {k: asdict(m) for k, m in cheating.items()}, "sees_the_answers": True},
+        source,
     )
     with registry.run(plan) as outcome, threadpool_limits(THREADS):
         saved: dict[str, list[float]] = {name: [] for name in cheating}
@@ -197,8 +214,9 @@ def ceiling(registry: Registry, parts: dict[str, pa.Table], folder: Path) -> Non
         print(outcome.metrics, outcome.finding, flush=True)
 
 
-def winners(entries: list[Entry]) -> dict[str, Method]:
+def winners(entries: list[Entry], source: Dataset = BAF) -> dict[str, Method]:
     """The best recorded settings of each family. Raises if the search is incomplete."""
+    entries = source.runs(entries)
     result: dict[str, Method] = {}
     for family in FAMILIES:
         done = [
@@ -238,7 +256,7 @@ def _blocked_by_age(actions: Ints, labels: Ints, age: Floats) -> dict[str, float
 
 
 def _describe(
-    method: Method, data: dict[int, list[Month]], age: Floats, single: dict[int, Ints] | None
+    method: Method, data: dict[int, list[Month]], age: Floats | None, single: dict[int, Ints] | None
 ) -> tuple[dict[str, Any], Floats, dict[int, Ints]]:
     """Measures averaged over seeds, the average cost of each case, and the actions."""
     rows, costs, taken = [], [], {}
@@ -254,7 +272,9 @@ def _describe(
             "fraud_per_100_reviews": float(100 * now.labels[reviewed].mean()),
             **{
                 f"honest_blocked, {k}": v
-                for k, v in _blocked_by_age(actions, now.labels, age).items()
+                for k, v in (
+                    {} if age is None else _blocked_by_age(actions, now.labels, age)
+                ).items()
             },
         }
         if single is not None:
@@ -300,12 +320,16 @@ def _limits(method: Method, data: dict[int, list[Month]]) -> dict[str, Any]:
     return result
 
 
-def confirm(registry: Registry, parts: dict[str, pa.Table], folder: Path) -> None:
+def confirm(
+    registry: Registry, parts: dict[str, pa.Table], folder: Path, source: Dataset = BAF
+) -> None:
     """Judge the chosen settings on month 4. Allowed once, so month 4 cannot become a guide."""
     entries = registry.log.verify()
-    if any(e["stage"] == CONFIRM_STAGE and e["status"] == "completed" for e in entries):
-        raise RecordError("month 4 was already used to confirm stage 3")
-    chosen = winners(entries)
+    if any(
+        e["stage"] == CONFIRM_STAGE and e["status"] == "completed" for e in source.runs(entries)
+    ):
+        raise RecordError(f"{source.unit} 4 was already used to confirm stage 3")
+    chosen = winners(entries, source)
     methods: dict[str, Method] = {**chosen}
     ours = chosen["ours"]
     methods["ours with random checks"] = replace(ours, audit=0.1)
@@ -320,12 +344,15 @@ def confirm(registry: Registry, parts: dict[str, pa.Table], folder: Path) -> Non
     plan = _plan(
         entries,
         CONFIRM_STAGE,
-        "Our method costs less than the strongest baseline on month 4, with a 95% range above "
-        "zero. Settings come from months 2 and 3.",
+        f"Our method costs less than the strongest baseline on {source.unit} 4, with a 95% range "
+        f"above zero. Settings come from {source.unit}s 2 and 3.",
         {"methods": {k: asdict(m) for k, m in methods.items()}, "capacity": CAPACITY},
+        source,
     )
-    data = load_months(entries, parts, folder, last=CONFIRM_MONTH)
-    age = parts["calibrate"]["customer_age"].to_numpy()
+    data = load_months(entries, parts, folder, last=CONFIRM_MONTH, source=source)
+    last = parts["calibrate"]
+    # Only BAF says how old people are.
+    age = last["customer_age"].to_numpy() if "customer_age" in last.column_names else None
     with registry.run(plan) as outcome, threadpool_limits(THREADS):
         costs: dict[str, Floats] = {}
         single: dict[int, Ints] | None = None

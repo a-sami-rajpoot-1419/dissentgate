@@ -18,6 +18,7 @@ from sklearn.metrics import average_precision_score
 from sklearn.model_selection import StratifiedKFold
 
 from dissentgate import baf
+from dissentgate.datasets import BAF, Dataset
 from dissentgate.models import MODEL_NAMES, ModelBundle, TrainingConfig, fit_models
 from dissentgate.policy import Policy
 from dissentgate.recorder import Registry, RunPlan, file_hash
@@ -26,15 +27,14 @@ Floats = NDArray[np.float64]
 Ints = NDArray[np.int64]
 
 STAGE = "3-base-scores"
-SPLIT_ID = "baf-rolling-months-1-to-4"
 MONTHS = (1, 2, 3, 4)
 FOLDS = 3  # as in the DAUNT paper
 
 
-def by_month(parts: dict[str, pa.Table]) -> dict[int, pa.Table]:
+def by_month(parts: dict[str, pa.Table], source: Dataset = BAF) -> dict[int, pa.Table]:
     """Development rows per month, in the fixed order of the prepared file."""
     table = pa.concat_tables([parts[name] for name in baf.DEVELOPMENT])
-    months = table[baf.TIME].to_numpy()
+    months = table[source.time].to_numpy()
     return {int(m): table.filter(pa.array(months == m)) for m in np.unique(months)}
 
 
@@ -68,26 +68,28 @@ def make_scores(
     parts: dict[str, pa.Table],
     config: TrainingConfig,
     folder: Path,
+    source: Dataset = BAF,
 ) -> None:
     """Fit on every month before the target month, score the target month, save and record."""
-    tables = by_month(parts)
+    tables = by_month(parts, source)
     folder.mkdir(parents=True, exist_ok=True)
     for month in MONTHS:
         train = pa.concat_tables([tables[m] for m in range(month)])
-        encoder = baf.Encoder.fit(train)
+        encoder = source.encode(train)
         x, later = encoder.transform(train), encoder.transform(tables[month])
-        y, answers = baf.labels(train), baf.labels(tables[month])
+        y, answers = source.labels(train), source.labels(tables[month])
         plan = RunPlan(
             stage=STAGE,
-            hypothesis="Forecast scores for one month from earlier months. Input for consensus.",
-            dataset="baf-base",
-            dataset_hash=baf.BASE.sha256,
-            split_id=SPLIT_ID,
+            hypothesis=f"Forecast scores for one {source.unit} from earlier {source.unit}s. "
+            "Input for consensus.",
+            dataset=source.name,
+            dataset_hash=source.sha256,
+            split_id=source.rolling_id,
             rows=len(x) + len(later),
             is_sample=False,
-            simulated=["answers known at the start of the next month"],
+            simulated=[f"answers known at the start of the next {source.unit}"],
             model="+".join(MODEL_NAMES),
-            config={**asdict(config), "month": month, "leave_out": list(baf.SENSITIVE)},
+            config={**asdict(config), "month": month, "leave_out": list(source.left_out)},
             seed=config.seed,
             threads=config.threads,
         )
@@ -111,16 +113,20 @@ def make_scores(
 
 
 def make_all(
-    registry: Registry, parts: dict[str, pa.Table], tuned: TrainingConfig, folder: Path
+    registry: Registry,
+    parts: dict[str, pa.Table],
+    tuned: TrainingConfig,
+    folder: Path,
+    source: Dataset = BAF,
 ) -> None:
     for seed in range(5):
-        make_scores(registry, parts, replace(tuned, seed=seed), folder)
+        make_scores(registry, parts, replace(tuned, seed=seed), folder, source)
 
 
 def load_scores(folder: Path, seed: int, month: int, expected_hash: str) -> dict[str, Floats]:
     """Read saved scores only if they are the recorded ones."""
     path = score_path(folder, seed, month)
     if not path.exists() or file_hash(path) != expected_hash:
-        raise baf.DataError(f"{path} is missing or differs from the record; run `baf-scores`")
+        raise baf.DataError(f"{path} is missing or differs from the record; make the scores again")
     with np.load(path, allow_pickle=False) as stored:
         return {name: stored[name] for name in stored.files}

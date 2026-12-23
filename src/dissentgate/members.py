@@ -15,8 +15,9 @@ from sklearn.ensemble import ExtraTreesClassifier, RandomForestClassifier
 from sklearn.metrics import average_precision_score
 from threadpoolctl import threadpool_limits
 
-from dissentgate import baf, rolling
+from dissentgate import rolling
 from dissentgate.consensus import Method, Month, case_costs, decide
+from dissentgate.datasets import BAF, Dataset
 from dissentgate.models import MODEL_NAMES, Preparation, TrainingConfig, fit_trees
 from dissentgate.recorder import Registry, RunPlan
 from dissentgate.stage3 import CAPACITY, CHOICE_MONTHS, THREADS
@@ -73,9 +74,10 @@ def try_members(
     parts: dict[str, pa.Table],
     data: dict[int, list[Month]],
     tuned: TrainingConfig,
+    source: Dataset = BAF,
 ) -> None:
     """Record, for each candidate, the cost of stacking with it against the trees alone."""
-    tables = rolling.by_month(parts)
+    tables = rolling.by_month(parts, source)
     last = max(CHOICE_MONTHS)
     trees, stacking = Method("single", model=MODEL_NAMES[0]), Method("stacking")
     kept: dict[int, list[list[Floats]]] = {seed: [] for seed in SEEDS}
@@ -83,13 +85,13 @@ def try_members(
         plan = RunPlan(
             stage=STAGE,
             hypothesis=f"Adding '{name}' makes stacking cheaper than the trees alone on both "
-            f"months 2 and 3. {why}",
-            dataset="baf-base",
-            dataset_hash=baf.BASE.sha256,
-            split_id=rolling.SPLIT_ID,
+            f"{source.unit}s 2 and 3. {why}",
+            dataset=source.name,
+            dataset_hash=source.sha256,
+            split_id=source.rolling_id,
             rows=sum(tables[m].num_rows for m in range(last + 1)),
             is_sample=False,
-            simulated=["answers known at the start of the next month"],
+            simulated=[f"answers known at the start of the next {source.unit}"],
             model=name,
             config={"candidate": name, "seeds": list(SEEDS), "capacity": CAPACITY},
             seed=SEEDS[0],
@@ -107,11 +109,13 @@ def try_members(
                     scores = []
                     for month in range(1, last + 1):
                         train = pa.concat_tables([tables[m] for m in range(month)])
-                        encoder = baf.Encoder.fit(train)
-                        newest = train[baf.TIME].to_numpy() == month - 1
+                        encoder = source.encode(train)
+                        newest = train[source.time].to_numpy() == month - 1
                         x, later = encoder.transform(train), encoder.transform(tables[month])
                         config = replace(tuned, seed=seed)
-                        scores.append(forecast(name, x, baf.labels(train), newest, later, config))
+                        scores.append(
+                            forecast(name, x, source.labels(train), newest, later, config)
+                        )
                     kept[seed].append(scores)
                     joined = add_model(months, scores)
                 for month in CHOICE_MONTHS:

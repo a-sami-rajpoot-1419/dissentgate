@@ -42,6 +42,12 @@ uv run dissentgate baf-prepare --accept-licence
 uv run dissentgate baf-report
 ```
 
+For the card payment data, accept the [Kaggle rules](https://www.kaggle.com/competitions/ieee-fraud-detection/rules), download all files as `data/raw/ieee/ieee-fraud-detection.zip`, then run:
+
+```bash
+uv run dissentgate cards-prepare
+```
+
 Rebuild the results pages from the experiment record:
 
 ```bash
@@ -73,7 +79,7 @@ The current rule is an equal average plus a disagreement check. It is a baseline
 | Part | Where |
 |---|---|
 | Append-only experiment record, with a limit on test looks | `src/dissentgate/recorder.py` |
-| Research data: download, checks, split | `src/dissentgate/baf.py` |
+| Research data: checks, split, encoding | `src/dissentgate/baf.py`, `cards.py`, `datasets.py` |
 | Stage 2 experiments and results page | `src/dissentgate/stage2.py`, `stage2_report.py` |
 | Consensus methods, stage 3 experiments and results page | `src/dissentgate/consensus.py`, `stage3.py`, `members.py` |
 | Splits that respect time, for made-up data | `src/dissentgate/splits.py` |

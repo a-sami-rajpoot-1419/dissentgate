@@ -7,6 +7,7 @@ from typing import Any
 import numpy as np
 
 from dissentgate import members, rolling
+from dissentgate.datasets import BAF
 from dissentgate.models import MODEL_NAMES
 from dissentgate.recorder import publishable
 from dissentgate.stage3 import (
@@ -62,7 +63,7 @@ def _review_pairs(entries: list[Entry]) -> list[tuple[str, float, float]]:
 
 
 def write_report(entries: list[Entry]) -> str:
-    entries = [e for e in entries if e["stage"] in STAGES]
+    entries = [e for e in BAF.runs(entries) if e["stage"] in STAGES]
     for entry in entries:
         if reasons := publishable(entry):
             raise RuntimeError(f"{entry['run_id']} cannot be published: {', '.join(reasons)}")

@@ -58,6 +58,7 @@ def test_damaged_scores_are_refused(tmp_path: Path) -> None:
     parts = make_parts(1000)
     entry = {
         "stage": rolling.STAGE,
+        "dataset": "baf-base",
         "status": "completed",
         "metrics": {"file_sha256": "0" * 64},
     }

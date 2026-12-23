@@ -7,6 +7,7 @@ from typing import Any
 
 import numpy as np
 
+from dissentgate.datasets import BAF
 from dissentgate.models import MODEL_NAMES
 from dissentgate.recorder import publishable
 from dissentgate.stage2 import (
@@ -173,6 +174,7 @@ def _summary(main: list[Entry], full: list[Entry]) -> list[str]:
 
 
 def write_report(entries: list[Entry]) -> str:
+    entries = BAF.runs(entries)
     main, full = _runs(entries, "main"), _runs(entries, "with_sensitive")
     light = _runs(entries, "without_velocity")
     first = main[0]

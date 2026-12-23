@@ -4,6 +4,9 @@ Newest first. Entries are not rewritten; a changed decision gets a new entry.
 
 | Date | Decision | Reason | Decided by |
 |---|---|---|---|
+| 2026-12-23 | Stage 3 round 3 changes one thing: the dataset. IEEE-CIS joins as a second development dataset, with the same steps, costs, 5% review share, number of tries and seeds. **Expectation:** stacking or our method costs less than the boosted trees alone, averaged over 5 seeds, on both periods 2 and 3. **If so,** the chosen settings are judged once on period 4. **If not,** period 4 stays unused, the round counts as failed, and the owner gets options. Written before any model saw this data | DAUNT's authors report that combining helps on this data, though with a random split. BAF results stay as they are | Owner chose the dataset; agent wrote the rule |
+| 2026-12-23 | IEEE-CIS is cut into seven periods of 26 days: 0–2 train, 3 tune, 4 confirm, 5 unused, 6 test. Kaggle's own test files have no answers and are not used | The file covers exactly 182 days, and this copies the BAF split. A time split also avoids having payments of one card on both sides of a random cut | Agent, under the scope |
+| 2026-12-23 | On IEEE-CIS the trees may use up to 127 leaves and 800 rounds, against 63 and 500 on BAF. Near copies among the `V` columns are dropped, and common values, counts and gaps get their own columns | The data is much wider, and a weak tree model would make combining look good for the wrong reason. Every model still gets 12 tries | Agent, under the scope |
 | 2026-12-23 | Stage 3 paused after two failed rounds, before using month 4. No method is frozen | Neither better weighting nor other kinds of model beat boosted trees alone on BAF. The measured limit suggests the data leaves too little room. See [stage 3 results](results/stage-3.md) | Agent; next step is the owner's |
 | 2026-12-23 | Reviews are chosen by expected cost, not by disagreement, unless later data shows otherwise | Disagreement was worse in all 25 like-for-like comparisons on BAF | Agent, under the scope |
 | 2026-12-23 | Stage 3 uses rolling months: for each month from 1 to 4 the models train on earlier months only. Methods are chosen on months 2 and 3 and confirmed on month 4 once. Split name `baf-rolling-months-1-to-4` | Gives several periods to compare, as the scope asks, and keeps one clean check. Month 3 also chose the base model settings, which affects every method alike | Agent, under the scope |
@@ -41,5 +44,4 @@ This was a search, not legal clearance. A lawyer should check before any commerc
 
 ## Still needed from the owner
 
-- Acceptance of the Kaggle IEEE-CIS rules, before stage 4.
 - Questions 5, 6 and 7 in section 12 of the [scope](SCOPE.md).

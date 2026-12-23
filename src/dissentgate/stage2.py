@@ -1,4 +1,4 @@
-"""Stage 2: tune and measure the three models on the BAF development months.
+"""Stage 2: tune the three models on either dataset, and measure them in detail on BAF.
 
 Train on months 0 to 2, choose settings on month 3, judge on month 4. Month 4 takes part in no
 stage 2 choice. Test months are never read. Every fit is one line in experiments/registry.jsonl.
@@ -18,6 +18,7 @@ from numpy.typing import NDArray
 from sklearn.metrics import average_precision_score
 
 from dissentgate import baf
+from dissentgate.datasets import BAF, Dataset
 from dissentgate.metrics import actions_with_review, describe_decisions, describe_scores
 from dissentgate.models import (
     MODEL_NAMES,
@@ -89,9 +90,11 @@ VARIANTS = {
 }
 
 
-def candidates(model: str) -> list[dict[str, float]]:
+def candidates(model: str, source: Dataset = BAF) -> list[dict[str, float]]:
     """The settings to try: a fixed random pick from the grid, or all of it if small."""
     grid = GRIDS[model]
+    if model == "boosted_trees":
+        grid = {**grid, "leaves": source.leaves}
     every = [dict(zip(grid, values, strict=True)) for values in product(*grid.values())]
     chosen = np.random.default_rng(0).permutation(len(every))[:TRIES]
     return [every[i] for i in sorted(chosen)]
@@ -106,13 +109,14 @@ def _plan(
     model: str,
     change_from: str | None = None,
     extra: dict[str, Any] | None = None,
+    source: Dataset = BAF,
 ) -> RunPlan:
     return RunPlan(
         stage=stage,
         hypothesis=hypothesis,
-        dataset="baf-base",
-        dataset_hash=baf.BASE.sha256,
-        split_id=baf.SPLIT_ID,
+        dataset=source.name,
+        dataset_hash=source.sha256,
+        split_id=source.split_id,
         rows=sum(part.num_rows for part in parts.values()),
         is_sample=False,
         simulated=SIMULATED,
@@ -153,22 +157,34 @@ def _best_length(
     return float(scored[best]), {name: best}
 
 
-def tune(registry: Registry, parts: dict[str, pa.Table], base: TrainingConfig = BASE) -> None:
+def base_config(source: Dataset) -> TrainingConfig:
+    return replace(BASE, trees=source.trees)
+
+
+def tune(
+    registry: Registry,
+    parts: dict[str, pa.Table],
+    base: TrainingConfig | None = None,
+    source: Dataset = BAF,
+) -> None:
     """Try the same number of settings for each model. Month 4 is not used."""
+    base = base or base_config(source)
     used = {name: parts[name] for name in ("train", "tune")}
-    encoder = baf.Encoder.fit(used["train"])
+    encoder = source.encode(used["train"])
     x = {name: encoder.transform(part) for name, part in used.items()}
-    y = {name: baf.labels(part) for name, part in used.items()}
+    y = {name: source.labels(part) for name, part in used.items()}
     for model in MODEL_NAMES:
         best = -1.0
-        for number, settings in enumerate(candidates(model), 1):
+        for number, settings in enumerate(candidates(model, source), 1):
             config = replace(base, **settings)  # type: ignore[arg-type]
             plan = _plan(
                 used,
                 config,
                 stage=TUNE_STAGE,
-                hypothesis=f"Setting {number} of {TRIES} for this model. Best month 3 PR-AUC wins.",
+                hypothesis=f"Setting {number} of {TRIES} for this model. "
+                f"Best {source.unit} 3 PR-AUC wins.",
                 model=model,
+                source=source,
             )
             with registry.run(plan) as outcome:
                 score, length = _best_length(model, x, y, config)
@@ -179,9 +195,11 @@ def tune(registry: Registry, parts: dict[str, pa.Table], base: TrainingConfig = 
             print(f"{model} {number}/{TRIES}: {score:.4f} {length}", flush=True)
 
 
-def tuned_config(entries: list[dict[str, Any]], base: TrainingConfig = BASE) -> TrainingConfig:
+def tuned_config(
+    entries: list[dict[str, Any]], base: TrainingConfig | None = None, source: Dataset = BAF
+) -> TrainingConfig:
     """The best recorded settings of each model. Raises if tuning is incomplete."""
-    config = base
+    config, entries = base or base_config(source), source.runs(entries)
     for model in MODEL_NAMES:
         done = [
             e
