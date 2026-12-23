@@ -15,7 +15,7 @@ STAGES = ("2-tuning", "2-models")
 @pytest.fixture(scope="module")
 def entries() -> list[dict[str, object]]:
     recorded = AppendOnlyLog(ROOT / "experiments/registry.jsonl").verify()
-    return [entry for entry in recorded if entry["stage"] in STAGES]
+    return [e for e in recorded if e["stage"] in STAGES and e["dataset"] == "baf-base"]
 
 
 def test_the_page_matches_the_record(entries: list[dict[str, object]]) -> None:

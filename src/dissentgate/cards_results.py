@@ -19,6 +19,7 @@ from dissentgate.stage3 import (
     CHOICE_MONTHS,
     CONFIRM_STAGE,
     FAMILIES,
+    SCALING_STAGE,
     SEARCH_STAGE,
     SEEDS,
     winners,
@@ -26,7 +27,7 @@ from dissentgate.stage3 import (
 from dissentgate.stage3_report import NAMES, _best, _review_pairs, _table
 
 Entry = dict[str, Any]
-STAGES = (TUNE_STAGE, ROUNDS_STAGE, rolling.STAGE, SEARCH_STAGE, CEILING_STAGE)
+STAGES = (TUNE_STAGE, ROUNDS_STAGE, rolling.STAGE, SEARCH_STAGE, CEILING_STAGE, SCALING_STAGE)
 TITLES = dict(
     zip(MODEL_NAMES, ("Boosted trees", "Logistic regression", "Neural network"), strict=True)
 )
@@ -96,12 +97,31 @@ def write_report(recorded: list[Entry]) -> str:
     alike = limit["rank_correlation_on_fraud"], other["rank_correlation_on_fraud"]
     most = {k: max(m["saving_percent"].values()) for k, m in (("c", limit), ("b", other))}
     cheapest = min(FAMILIES, key=lambda f: _best(entries, f)["metrics"]["average"])
-    verdict = (
-        f"**The rule was met** by: {', '.join(NAMES[f].lower() for f in good)}."
-        if good
-        else "**The rule was not met.** Neither stacking nor our method was cheaper than the "
-        "boosted trees alone on both periods."
-    )
+    [check] = [e["metrics"] for e in entries if e["stage"] == SCALING_STAGE]
+    real = [f for f in good if f in check["still_cheaper"]]
+    named = " and ".join(NAMES[f].removesuffix(", round 1").lower() for f in good)
+    if not good:
+        verdict = (
+            "**The rule was not met.** Neither stacking nor our method was cheaper than the "
+            "boosted trees alone on both periods."
+        )
+    elif not real:
+        verdict = (
+            f"**No real gain.** On paper the rule was met by {named}. But the trees they were "
+            "compared with were badly scaled. When the trees keep their own scores, neither "
+            "method is cheaper on both periods. We count this round as failed and left period 4 "
+            "unused."
+        )
+    else:
+        verdict = f"**The rule was met** by {named}, also against trees that keep their own scores."
+    scaled = check["methods"]
+    raw = scaled["trees, as they are"]
+
+    def beats(name: str, period: int) -> str:
+        """Saving against the uncorrected trees, and in how many seeds."""
+        a, b = scaled[name]["cost_per_1000"][str(period)], raw["cost_per_1000"][str(period)]
+        won = sum(x < y for x, y in zip(a, b, strict=True))
+        return f"{100 * (1 - np.mean(a) / np.mean(b)):+.1f}% ({won} of {len(b)})"
 
     return "\n".join(
         [
@@ -169,7 +189,49 @@ def write_report(recorded: list[Entry]) -> str:
                     ]
                 ],
             ),
-            f"Cheapest overall: {NAMES[cheapest].removesuffix(', round 1').lower()}.",
+            f"Cheapest overall: {NAMES[cheapest].removesuffix(', round 1')}.",
+            "",
+            "## Why that is not a real gain",
+            "",
+            "Every method except DAUNT corrects the scores using how past forecasts turned out. "
+            "Those forecasts came from models trained on fewer periods, so the correction can fit "
+            "the next, better trained model badly. Trees on their own suffer most: after "
+            "correction they expect "
+            f"{np.mean(scaled['trees, corrected']['predicted_over_actual']['2']):.1f} times the "
+            "real amount of fraud on period 2.",
+            "",
+            "So we also judged the trees on their own scores, without any correction. This check "
+            "was added after seeing the first results. **Saving** is against those uncorrected "
+            "trees, with the number of seeds that were cheaper.",
+            "",
+            *_table(
+                [
+                    "Method",
+                    *(f"Period {p}" for p in CHOICE_MONTHS),
+                    *(f"Saving, period {p}" for p in CHOICE_MONTHS),
+                    *(f"Best scaling, period {p}" for p in CHOICE_MONTHS),
+                ],
+                [
+                    [
+                        NAMES.get(name, name.capitalize()).removesuffix(", round 1"),
+                        *(f"{np.mean(row['cost_per_1000'][str(p)]):.1f}" for p in CHOICE_MONTHS),
+                        *(
+                            "–" if name == "trees, as they are" else beats(name, p)
+                            for p in CHOICE_MONTHS
+                        ),
+                        *(f"{np.mean(row['with_answers'][str(p)]):.1f}" for p in CHOICE_MONTHS),
+                    ]
+                    for name, row in sorted(
+                        scaled.items(), key=lambda i: (not i[0].startswith("trees"), i[0])
+                    )
+                ],
+            ),
+            "**Best scaling** is not a result: it uses the answers to scale each score perfectly, "
+            "so only the order of the payments counts.",
+            "",
+            f"Against uncorrected trees, DAUNT saved {beats('daunt', 2)} on period 2 and "
+            f"{beats('daunt', 3)} on period 3. The rule did not name it, and it is a published "
+            "method, not ours.",
             "",
             "## How reviews are chosen",
             "",
@@ -213,13 +275,20 @@ def write_report(recorded: list[Entry]) -> str:
                     for name, value in limit["saving_percent"].items()
                 ],
             ),
-            f"The most is {most['c']:.1f}% here and {most['b']:.1f}% on BAF. The goal is 5%. The "
-            f"models rank fraud with a correlation of {min(alike[0]):.2f} to {max(alike[0]):.2f} "
-            f"here, against {min(alike[1]):.2f} to {max(alike[1]):.2f} on BAF.",
+            f"The most is {most['c']:.1f}% here and {most['b']:.1f}% on BAF. Do not read the card "
+            "numbers as room for combining: scaling the trees alone perfectly already saves "
+            f"{limit['saving_percent']['trees alone']:.1f}% here, against "
+            f"{other['saving_percent']['trees alone']:.1f}% on BAF. So bad scaling did not shape "
+            "the BAF results. The models rank fraud with a correlation of "
+            f"{min(alike[0]):.2f} to {max(alike[0]):.2f} here, "
+            f"against {min(alike[1]):.2f} to {max(alike[1]):.2f} on BAF.",
             "",
             "## Limits of these results",
             "",
             "- Periods 2 and 3 were used to choose, and period 3 also chose the model settings.",
+            "- The network failed on period 3 in some seeds: its PR-AUC ranged from "
+            f"{min(_scores(entries, 'neural_network', 3)):.2f} to "
+            f"{max(_scores(entries, 'neural_network', 3)):.2f}. We have not found out why.",
             "- DAUNT was rebuilt from its paper with our three models instead of its five.",
             "- Late answers and imperfect reviewers are not tested yet. That is stage 4.",
             "- The data has no age or income, so fairness cannot be checked here.",
@@ -236,6 +305,7 @@ def write_report(recorded: list[Entry]) -> str:
                     ("Base scores", rolling.STAGE),
                     ("Ways of combining", SEARCH_STAGE),
                     ("Weighting limit", CEILING_STAGE),
+                    ("Scaling check", SCALING_STAGE),
                 )
                 if (runs := [e for e in entries if e["stage"] == stage])
             ),

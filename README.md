@@ -4,7 +4,7 @@ When several fraud models agree, act. When they disagree, ask a person.
 
 DissentGate is a research project about one question: **when fraud changes and the truth arrives late, can agreement between models be trusted to replace a human review?**
 
-> **Status: combining models has not beaten the best single model yet.** On the [first dataset](docs/data/baf.md), boosted trees alone cost least, and choosing reviews by disagreement did worse than choosing them by expected cost. See the results for [single models](docs/results/stage-2.md) and [consensus](docs/results/stage-3.md). They come from development months only. Numbers from `synthetic-run` come from made-up data.
+> **Status: combining models has not beaten the best single model yet.** On the [first dataset](docs/data/baf.md), boosted trees alone cost least, and choosing reviews by disagreement did worse than choosing them by expected cost. See the results for [single models](docs/results/stage-2.md) and [consensus](docs/results/stage-3.md). On [real card payments](docs/results/stage-3-cards.md), stacking and our method looked 15.6% and 19.4% cheaper at first, until we found that our own correction step had weakened the trees. Against the trees' own scores, neither stacking nor our method was cheaper on both periods. All of this comes from development periods only. Numbers from `synthetic-run` come from made-up data.
 
 ## Try it
 
@@ -74,7 +74,7 @@ flowchart LR
   G -->|no| I[Ask a person]
 ```
 
-The current rule is an equal average plus a disagreement check. It is a baseline; the project's own method comes in stage 3.
+The current rule is an equal average plus a disagreement check. It is a baseline. No better method has earned its place yet.
 
 | Part | Where |
 |---|---|
