@@ -19,6 +19,23 @@ These apply to every change. "Check" says how each rule is enforced. A rule whos
 - Rules that must always hold are database constraints. Each request that creates a decision carries a key, so a retry does not create a second one.
 - Migrations add first and remove later. Any removal needs the owner's approval.
 
+### Who can do what (planned for stage 6)
+
+The browser never connects to the database. Every request goes through the backend.
+
+| Role | Used by | Can do |
+|---|---|---|
+| `postgres` (owner) | Migrations only, run by hand | Change the schema |
+| `dissentgate_api` | Backend | Read and add rows in the `app` schema. Update only named columns. No delete, no schema changes, no bypassing row rules |
+| `anon`, `authenticated`, `service_role` | Nobody | Nothing in the `app` schema |
+
+- **Private schema:** tables live in `app`, not `public`, and Supabase's Data API is switched off. New tables in `public` are open to the `anon` role by default, so nothing goes there.
+- **Row rules** are on for every table, as a second barrier.
+- **Decisions and audit events** can be added but not changed or deleted, enforced by permissions.
+- **Connection:** through the pooler, encrypted, with the server's certificate checked. Small pool, query time limit and connection limit.
+- **Sign-in:** the backend checks each token against Supabase's public signing keys. A user's role comes from our own table, never from anything the user can edit. Reviewers are invited; open sign-up is off.
+- **Free text** such as a review note has a length limit, is stored as data and is escaped when shown. Version 1 has no language model, so there is no prompt to attack. If one is added, the rules for AI features below apply.
+
 ## API
 
 Checked against the OWASP API Security Top 10 (2023) before release.

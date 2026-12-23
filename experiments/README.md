@@ -19,6 +19,10 @@ One line per run in `registry.jsonl`. Lines are added, never edited or removed. 
 
 `test_looks.jsonl` separately records every use of a test period or the sealed dataset: who approved it, why, and which version.
 
+## Commit IDs before the rename
+
+On 23 December 2026 the git history was rewritten to replace the project's former name. Every commit got a new ID; dates and the rest of the content stayed the same. The record was not edited, so runs up to that day name the old IDs. [commit-map.txt](commit-map.txt) gives the new ID for each old one.
+
 ## Before a run
 
 1. Write the hypothesis and the measure that will decide it.

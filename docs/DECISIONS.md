@@ -26,7 +26,9 @@ Newest first. Entries are not rewritten; a changed decision gets a new entry.
 | 2026-12-23 | Success includes useful negative findings; the main goal is a consensus method that works on an unseen dataset | Keeps the work honest and valuable either way | Owner |
 | 2026-12-23 | A failure leads to diagnosis and a fix, not to abandoning the project | Owner's instruction | Owner |
 | 2026-12-23 | Version 1 includes a frontend, a backend and stored data | Owner's instruction; replaces the "no database" idea in the research page | Owner |
-| 2026-12-23 | The owner creates a new Supabase project named `dissentgate`. Render's free plan is the proposed backend host, to be confirmed in stage 6 | Free, and runs Docker. Hugging Face now needs a paid plan to create Docker Spaces. A free Render service sleeps after 15 minutes without traffic | Owner (database), proposed (host) |
+| 2026-12-23 | The owner creates a new Supabase project named `dissentgate`. Railway is the backend host, with Render as the fallback | Railway's free plan gives $5 of use a month without a card. Hugging Face now needs a paid plan to create Docker Spaces | Owner |
+| 2026-12-23 | Git history rewritten to replace the former name; old and new commit IDs are listed in `experiments/commit-map.txt` | The former name is another company's trademark. The list keeps recorded runs traceable | Owner |
+| 2026-12-23 | IEEE-CIS rules for this project: keep the data on the development machine; never print, log or commit rows, and give AI tools only summaries; do not publish models trained on it; when its code is published, also share it on the competition's Kaggle page | Sections 7 and 8 of the rules: non-commercial or academic use, no passing data to people who have not accepted, public competition code is shared on Kaggle under an open licence | Agent's reading of the rules, not legal advice |
 
 ## Name check, 23 December 2026
 

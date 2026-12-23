@@ -4,7 +4,7 @@ import { LegalPage } from "@/components/LegalPage";
 export const metadata: Metadata = { title: "Data credits" };
 
 const datasets = [
-  { name: "IEEE-CIS Fraud Detection", url: "https://www.kaggle.com/competitions/ieee-fraud-detection", use: "Planned: second check", terms: "Kaggle competition rules, not yet accepted" },
+  { name: "IEEE-CIS Fraud Detection", url: "https://www.kaggle.com/competitions/ieee-fraud-detection", use: "Planned: second check", terms: "Kaggle competition rules: non-commercial and academic research use, no redistribution" },
   { name: "Bank Account Fraud (BAF), Feedzai", url: "https://www.kaggle.com/datasets/sgpjesus/bank-account-fraud-dataset-neurips-2022", use: "Development, in use", terms: "CC BY-NC-SA 4.0, non-commercial" },
   { name: "Elliptic Bitcoin transactions", url: "https://www.kaggle.com/datasets/ellipticco/elliptic-data-set", use: "Planned: final test", terms: "CC BY-NC-ND 4.0, non-commercial" },
 ];
