@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-from dissentgate import baf, rolling, stage2, stage2_report, stage3
+from dissentgate import baf, members, rolling, stage2, stage2_report, stage3
 from dissentgate.baf_report import write_report
 from dissentgate.models import TrainingConfig
 from dissentgate.pipeline import run_synthetic
@@ -45,6 +45,12 @@ def _baf(options: argparse.Namespace) -> int:
         }
         step = steps[options.command]
         step(Registry(REGISTRY, Path.cwd()), baf.load_development(PREPARED), SCORES)
+        return 0
+    if options.command == "baf-members":
+        registry, parts = Registry(REGISTRY, Path.cwd()), baf.load_development(PREPARED)
+        entries = registry.log.verify()
+        data = stage3.load_months(entries, parts, SCORES, last=max(stage3.CHOICE_MONTHS))
+        members.try_members(registry, parts, data, stage2.tuned_config(entries))
         return 0
     if options.command in ("baf-tune", "baf-train"):
         registry, parts = Registry(REGISTRY, Path.cwd()), baf.load_development(PREPARED)
@@ -85,6 +91,7 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser("baf-scores", help="make the month by month base scores for stage 3")
     commands.add_parser("baf-combine", help="compare ways of combining, on months 2 and 3")
     commands.add_parser("baf-ceiling", help="most that weighting the models could ever save")
+    commands.add_parser("baf-members", help="test whether other kinds of model add something")
     commands.add_parser("baf-confirm", help="judge the chosen settings on month 4, once")
     options = parser.parse_args(arguments)
 
