@@ -38,6 +38,7 @@ Floats = NDArray[np.float64]
 Ints = NDArray[np.int64]
 
 TUNE_STAGE, TRAIN_STAGE = "2-tuning", "2-models"
+ROUNDS_STAGE, MORE_ROUNDS = "2-tuning-rounds", 1500
 TRIES = 12  # the same for every model
 SEEDS = range(5)
 CAPACITIES = (0.0, 0.01, 0.05, 0.10)
@@ -210,7 +211,41 @@ def tuned_config(
             raise RuntimeError(f"{model}: expected {TRIES} finished tuning runs, found {len(done)}")
         best = max(done, key=lambda e: e["metrics"]["tune"]["pr_auc"])
         config = replace(config, **best["metrics"]["chosen"])
+    # A longer search for the number of rounds replaces the first one.
+    for entry in entries:
+        if entry["stage"] == ROUNDS_STAGE and entry["status"] == "completed":
+            config = replace(config, trees=entry["metrics"]["chosen"]["trees"])
     return config
+
+
+def more_rounds(
+    registry: Registry,
+    parts: dict[str, pa.Table],
+    source: Dataset = BAF,
+    rounds: int = MORE_ROUNDS,
+) -> None:
+    """Give the best trees more rounds, for when every try was still improving at the limit."""
+    tuned = tuned_config(registry.log.verify(), source=source)
+    used = {name: parts[name] for name in ("train", "tune")}
+    config = replace(tuned, trees=rounds)
+    plan = _plan(
+        used,
+        config,
+        stage=ROUNDS_STAGE,
+        hypothesis=f"The best trees stopped at the limit of {tuned.trees} rounds, so more rounds "
+        f"raise {source.unit} 3 PR-AUC. The best number of rounds is used from here on.",
+        model="boosted_trees",
+        source=source,
+    )
+    with registry.run(plan) as outcome:
+        encoder = source.encode(used["train"])
+        x = {name: encoder.transform(part) for name, part in used.items()}
+        y = {name: source.labels(part) for name, part in used.items()}
+        score, chosen = _best_length("boosted_trees", x, y, config)
+        outcome.metrics = {"tune": {"pr_auc": score}, "chosen": chosen}
+        outcome.decision = "keep"
+        outcome.finding = f"Best at {chosen['trees']} rounds."
+    print(f"boosted_trees, up to {rounds} rounds: {score:.4f} {chosen}", flush=True)
 
 
 def flagged(scores: Floats, share: float) -> NDArray[np.bool_]:

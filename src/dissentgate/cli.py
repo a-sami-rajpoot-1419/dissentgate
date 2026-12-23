@@ -86,6 +86,8 @@ def _research(options: argparse.Namespace) -> int:
         return _write(Path(f"docs/data/{data}.md"), text)
     if step == "tune":
         stage2.tune(registry, parts, source=source)
+    elif step == "rounds":
+        stage2.more_rounds(registry, parts, source)
     elif step == "train":
         stage2.train(registry, parts, options.version)
     elif step in ("scores", "last-scores"):
@@ -131,6 +133,7 @@ def main(arguments: list[str] | None = None) -> int:
         "prepare": "check and convert the card payment data",
         "report": "write the card data report",
         "tune": "choose settings on period 3 and record every try",
+        "rounds": "give the best trees more rounds, judged on period 3",
         "scores": "make the base scores for periods 1 to 3",
         "last-scores": "make the base scores for period 4, only before confirming",
         "combine": "compare ways of combining, on periods 2 and 3",
