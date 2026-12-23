@@ -38,7 +38,7 @@ Floats = NDArray[np.float64]
 Ints = NDArray[np.int64]
 
 TUNE_STAGE, TRAIN_STAGE = "2-tuning", "2-models"
-ROUNDS_STAGE, MORE_ROUNDS = "2-tuning-rounds", 1500
+ROUNDS_STAGE, MORE_ROUNDS = "2-tuning-rounds", 1200
 TRIES = 12  # the same for every model
 SEEDS = range(5)
 CAPACITIES = (0.0, 0.01, 0.05, 0.10)
@@ -196,25 +196,30 @@ def tune(
             print(f"{model} {number}/{TRIES}: {score:.4f} {length}", flush=True)
 
 
+def _tries(entries: list[dict[str, Any]], model: str) -> list[dict[str, Any]]:
+    done = [
+        e
+        for e in entries
+        if e["stage"] == TUNE_STAGE and e["model"] == model and e["status"] == "completed"
+    ]
+    if len(done) != TRIES:
+        raise RuntimeError(f"{model}: expected {TRIES} finished tuning runs, found {len(done)}")
+    return done
+
+
 def tuned_config(
     entries: list[dict[str, Any]], base: TrainingConfig | None = None, source: Dataset = BAF
 ) -> TrainingConfig:
     """The best recorded settings of each model. Raises if tuning is incomplete."""
     config, entries = base or base_config(source), source.runs(entries)
     for model in MODEL_NAMES:
-        done = [
+        longer = [
             e
             for e in entries
-            if e["stage"] == TUNE_STAGE and e["model"] == model and e["status"] == "completed"
+            if e["stage"] == ROUNDS_STAGE and e["model"] == model and e["status"] == "completed"
         ]
-        if len(done) != TRIES:
-            raise RuntimeError(f"{model}: expected {TRIES} finished tuning runs, found {len(done)}")
-        best = max(done, key=lambda e: e["metrics"]["tune"]["pr_auc"])
+        best = max(_tries(entries, model) + longer, key=lambda e: e["metrics"]["tune"]["pr_auc"])
         config = replace(config, **best["metrics"]["chosen"])
-    # A longer search for the number of rounds replaces the first one.
-    for entry in entries:
-        if entry["stage"] == ROUNDS_STAGE and entry["status"] == "completed":
-            config = replace(config, trees=entry["metrics"]["chosen"]["trees"])
     return config
 
 
@@ -222,30 +227,41 @@ def more_rounds(
     registry: Registry,
     parts: dict[str, pa.Table],
     source: Dataset = BAF,
+    limit: int | None = None,
     rounds: int = MORE_ROUNDS,
 ) -> None:
-    """Give the best trees more rounds, for when every try was still improving at the limit."""
-    tuned = tuned_config(registry.log.verify(), source=source)
+    """Continue the best tree setting that was still improving when it reached the limit."""
+    limit = limit or source.trees
+    tries = _tries(source.runs(registry.log.verify()), MODEL_NAMES[0])
+    stopped = [e for e in tries if e["metrics"]["chosen"]["trees"] == limit]
+    if not stopped:
+        raise RuntimeError("no tree setting stopped at the limit, so none needs more rounds")
+    before = max(stopped, key=lambda e: e["metrics"]["tune"]["pr_auc"])
+    settings = {k: v for k, v in before["metrics"]["chosen"].items() if k != "trees"}
+    config = replace(base_config(source), **settings, trees=rounds)
     used = {name: parts[name] for name in ("train", "tune")}
-    config = replace(tuned, trees=rounds)
     plan = _plan(
         used,
         config,
         stage=ROUNDS_STAGE,
-        hypothesis=f"The best trees stopped at the limit of {tuned.trees} rounds, so more rounds "
-        f"raise {source.unit} 3 PR-AUC. The best number of rounds is used from here on.",
-        model="boosted_trees",
+        hypothesis=f"This setting stopped at the limit of {limit} rounds, so more rounds raise "
+        f"its {source.unit} 3 PR-AUC. The best tree setting overall is used from here on.",
+        model=MODEL_NAMES[0],
+        change_from=before["run_id"],
         source=source,
     )
     with registry.run(plan) as outcome:
         encoder = source.encode(used["train"])
         x = {name: encoder.transform(part) for name, part in used.items()}
         y = {name: source.labels(part) for name, part in used.items()}
-        score, chosen = _best_length("boosted_trees", x, y, config)
-        outcome.metrics = {"tune": {"pr_auc": score}, "chosen": chosen}
-        outcome.decision = "keep"
-        outcome.finding = f"Best at {chosen['trees']} rounds."
-    print(f"boosted_trees, up to {rounds} rounds: {score:.4f} {chosen}", flush=True)
+        score, length = _best_length(MODEL_NAMES[0], x, y, config)
+        best = max(e["metrics"]["tune"]["pr_auc"] for e in tries)
+        outcome.metrics = {"tune": {"pr_auc": score}, "chosen": {**settings, **length}}
+        outcome.decision = "keep" if score > best else "reject"
+        outcome.finding = (
+            f"Best at {length['trees']} rounds. Best tree setting overall: {score > best}."
+        )
+    print(f"boosted_trees, up to {rounds} rounds: {score:.4f} {length}", flush=True)
 
 
 def flagged(scores: Floats, share: float) -> NDArray[np.bool_]:

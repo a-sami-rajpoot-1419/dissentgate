@@ -12,6 +12,7 @@ from dissentgate import (
     baf_report,
     cards,
     cards_report,
+    cards_results,
     members,
     rolling,
     stage2,
@@ -72,6 +73,10 @@ def _research(options: argparse.Namespace) -> int:
     if step == "models-report":
         return _write(Path("docs/results/stage-2.md"), stage2_report.write_report(entries))
     if step == "consensus-report":
+        if data == "cards":
+            return _write(
+                Path("docs/results/stage-3-cards.md"), cards_results.write_report(entries)
+            )
         return _write(Path("docs/results/stage-3.md"), stage3_report.write_report(entries))
 
     source: Dataset = {"baf": BAF, "cards": CARDS}[data]
@@ -139,6 +144,7 @@ def main(arguments: list[str] | None = None) -> int:
         "combine": "compare ways of combining, on periods 2 and 3",
         "ceiling": "most that weighting the models could ever save",
         "members": "test whether other kinds of model add something",
+        "consensus-report": "write the card results from the record",
         "confirm": "judge the chosen settings on period 4, once",
     }.items():
         commands.add_parser(f"cards-{step}", help=what)

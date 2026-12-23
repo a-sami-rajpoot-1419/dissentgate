@@ -208,10 +208,16 @@ def test_every_step_runs_on_cards_and_ignores_the_other_dataset(
     tuned = stage2.tuned_config(registry.log.verify(), small, CARDS)
     with pytest.raises(RuntimeError, match="found 0"):
         stage2.tuned_config(registry.log.verify(), small, BAF)
-    stage2.more_rounds(registry, early, CARDS, rounds=50)
-    longer = stage2.tuned_config(registry.log.verify(), small, CARDS)
-    assert longer.trees == registry.log.verify()[-1]["metrics"]["chosen"]["trees"]
-    assert replace(longer, trees=tuned.trees) == tuned
+    assert tuned.trees == small.trees  # otherwise the next lines test nothing
+    stage2.more_rounds(registry, early, CARDS, limit=small.trees, rounds=50)
+    last = registry.log.verify()[-1]
+    assert last["change_from"] is not None
+    better = stage2.tuned_config(registry.log.verify(), small, CARDS)
+    assert better.trees == (
+        last["metrics"]["chosen"]["trees"] if last["decision"] == "keep" else tuned.trees
+    )
+    with pytest.raises(RuntimeError, match="none needs more"):
+        stage2.more_rounds(registry, early, CARDS, limit=999)
     rolling.make_scores(registry, parts, tuned, tmp_path, CARDS)
     stage3.search(registry, parts, tmp_path, CARDS)
     stage3.ceiling(registry, parts, tmp_path, CARDS)
