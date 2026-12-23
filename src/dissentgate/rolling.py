@@ -6,6 +6,7 @@ Every consensus method starts from these same files. Test months are never read.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any
@@ -69,11 +70,12 @@ def make_scores(
     config: TrainingConfig,
     folder: Path,
     source: Dataset = BAF,
+    months: Sequence[int] | None = None,
 ) -> None:
     """Fit on every month before the target month, score the target month, save and record."""
     tables = by_month(parts, source)
     folder.mkdir(parents=True, exist_ok=True)
-    for month in MONTHS:
+    for month in months or MONTHS:
         train = pa.concat_tables([tables[m] for m in range(month)])
         encoder = source.encode(train)
         x, later = encoder.transform(train), encoder.transform(tables[month])
@@ -118,9 +120,10 @@ def make_all(
     tuned: TrainingConfig,
     folder: Path,
     source: Dataset = BAF,
+    months: Sequence[int] | None = None,
 ) -> None:
     for seed in range(5):
-        make_scores(registry, parts, replace(tuned, seed=seed), folder, source)
+        make_scores(registry, parts, replace(tuned, seed=seed), folder, source, months)
 
 
 def load_scores(folder: Path, seed: int, month: int, expected_hash: str) -> dict[str, Floats]:

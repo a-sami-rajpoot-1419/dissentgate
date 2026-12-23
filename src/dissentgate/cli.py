@@ -88,9 +88,11 @@ def _research(options: argparse.Namespace) -> int:
         stage2.tune(registry, parts, source=source)
     elif step == "train":
         stage2.train(registry, parts, options.version)
-    elif step == "scores":
+    elif step in ("scores", "last-scores"):
         tuned = stage2.tuned_config(entries, source=source)
-        rolling.make_all(registry, parts, tuned, folder, source)
+        # On cards, period 4 is scored only once a method has earned its confirmation.
+        months = {"last-scores": (4,), "scores": (1, 2, 3) if data == "cards" else None}[step]
+        rolling.make_all(registry, parts, tuned, folder, source, months)
     elif step == "members":
         last = max(stage3.CHOICE_MONTHS)
         scores = stage3.load_months(entries, parts, folder, last, source)
@@ -129,7 +131,8 @@ def main(arguments: list[str] | None = None) -> int:
         "prepare": "check and convert the card payment data",
         "report": "write the card data report",
         "tune": "choose settings on period 3 and record every try",
-        "scores": "make the period by period base scores",
+        "scores": "make the base scores for periods 1 to 3",
+        "last-scores": "make the base scores for period 4, only before confirming",
         "combine": "compare ways of combining, on periods 2 and 3",
         "ceiling": "most that weighting the models could ever save",
         "members": "test whether other kinds of model add something",

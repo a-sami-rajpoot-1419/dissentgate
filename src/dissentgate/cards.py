@@ -38,8 +38,8 @@ DEVELOPMENT = ("train", "tune", "calibrate")
 
 # Numbers that are really names, such as a bank or an area.
 CODES = ("card1", "card2", "card3", "card5", "addr1", "addr2", "id_13", "id_17", "id_19", "id_20")
-COMMON = 0.01  # a value gets its own yes/no column if at least this share of training rows has it
-SAME = 0.95  # of two V columns this alike, only the first is kept
+COMMON = 0.05  # a value gets its own yes/no column if at least this share of training rows has it
+SAME = 0.85  # of two V columns this alike, only the first is kept
 SAMPLE = 50_000  # rows used to find columns that are alike
 
 Floats = NDArray[np.float64]

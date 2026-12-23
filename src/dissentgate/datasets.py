@@ -66,5 +66,5 @@ CARDS = Dataset(
     encode=cards.Encoder.fit,
     left_out=(),
     leaves=(15, 31, 63, 127),
-    trees=800,
+    trees=600,
 )
