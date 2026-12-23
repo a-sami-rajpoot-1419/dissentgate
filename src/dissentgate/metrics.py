@@ -69,3 +69,17 @@ def mistakes_fixed_and_added(labels: Ints, before: Ints, after: Ints) -> Compari
     """How many of the first method's mistakes the second one fixes, and how many it adds."""
     was_wrong, is_wrong = before != labels, after != labels
     return Comparison(int((was_wrong & ~is_wrong).sum()), int((~was_wrong & is_wrong).sum()))
+
+
+def actions_with_review(scores: Floats, capacity: float, costs: Costs) -> Ints:
+    """Best action from one probability per case, with exactly `capacity` of cases reviewed.
+
+    People get the cases where acting alone is expected to cost the most.
+    """
+    if_approved, if_blocked = costs.missed_fraud * scores, costs.wrong_block * (1 - scores)
+    actions = np.where(if_blocked < if_approved, Action.BLOCK, Action.APPROVE).astype(np.int64)
+    reviews = round(capacity * len(scores))
+    if reviews:
+        expected = np.minimum(if_approved, if_blocked)
+        actions[np.argsort(-expected, kind="stable")[:reviews]] = Action.REVIEW
+    return actions

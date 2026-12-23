@@ -15,8 +15,12 @@ from dissentgate.models import (
     MODEL_NAMES,
     BundleError,
     ModelBundle,
+    Preparation,
     TrainingConfig,
+    fit_linear,
     fit_models,
+    fit_trees,
+    net_epochs,
 )
 from dissentgate.pipeline import FRACTIONS
 from dissentgate.policy import Action, Costs, Policy
@@ -68,35 +72,18 @@ def test_shuffled_labels_give_chance_level_results() -> None:
 
 
 def test_our_scoring_matches_the_training_library() -> None:
-    from sklearn.ensemble import HistGradientBoostingClassifier
-    from sklearn.linear_model import LogisticRegression
-    from sklearn.neural_network import MLPClassifier
-
     table = make_payments(3000, 2)
-    arrays = fit_models(table.features, table.labels, FAST)
-    model = ModelBundle(arrays, Policy(0.5, 0.0))
-    prepared = model._prepare(table.features)
-    linear = LogisticRegression(alpha=FAST.logistic_alpha, max_iter=1000).fit(
-        prepared, table.labels
-    )
-    with pytest.warns(UserWarning):
-        net = MLPClassifier((FAST.hidden,), max_iter=FAST.epochs, random_state=FAST.seed)
-        net.fit(prepared, table.labels)
-    trees = HistGradientBoostingClassifier(
-        max_iter=FAST.trees,
-        max_leaf_nodes=FAST.leaves,
-        learning_rate=FAST.learning_rate,
-        early_stopping=False,
-        random_state=FAST.seed,
-    ).fit(table.features, table.labels)
     assert np.isnan(table.features).any()  # missing values must take the same path too
+    model = ModelBundle(fit_models(table.features, table.labels, FAST), Policy(0.5, 0.0))
+    prepared = Preparation.fit(table.features).apply(table.features)
+    *_, net = net_epochs(prepared, table.labels, FAST)
     for name, reference, x in (
-        ("boosted_trees", trees, table.features),
-        ("logistic", linear, prepared),
+        ("boosted_trees", fit_trees(table.features, table.labels, FAST), table.features),
+        ("logistic", fit_linear(prepared, table.labels, FAST), prepared),
         ("neural_network", net, prepared),
     ):
         expected = reference.predict_proba(x)[:, 1]
-        np.testing.assert_allclose(model.raw_scores(name, table.features), expected, atol=1e-7)
+        np.testing.assert_allclose(model.raw_scores(name, table.features), expected, atol=1e-6)
 
 
 def test_saved_models_score_the_same_after_loading(

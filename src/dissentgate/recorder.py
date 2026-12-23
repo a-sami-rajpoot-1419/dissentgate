@@ -158,7 +158,10 @@ class Registry:
         self.log.verify()
         run_id = f"{datetime.now(UTC):%Y%m%dT%H%M%S}-{uuid.uuid4().hex[:8]}"
         commit = _git(self.root, "rev-parse", "HEAD")
-        changes = _git(self.root, "status", "--porcelain")
+        # The record grows with every run, so it is not counted as a code change.
+        changes = _git(
+            self.root, "status", "--porcelain", "--", ".", ":(exclude)experiments/*.jsonl"
+        )
         lockfile = self.root / "uv.lock"
         base = {
             "run_id": run_id,

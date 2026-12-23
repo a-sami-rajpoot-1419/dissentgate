@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-from dissentgate import baf
+from dissentgate import baf, stage2
 from dissentgate.baf_report import write_report
 from dissentgate.models import TrainingConfig
 from dissentgate.pipeline import run_synthetic
@@ -15,6 +15,7 @@ from dissentgate.recorder import AppendOnlyLog, RecordError, Registry, check_ext
 
 RAW = Path("data/raw/baf/Base.zip")
 PREPARED = Path("data/prepared/baf-base.parquet")
+REGISTRY = Path("experiments/registry.jsonl")
 
 
 def _baf(options: argparse.Namespace) -> int:
@@ -23,6 +24,13 @@ def _baf(options: argparse.Namespace) -> int:
         options.output.parent.mkdir(parents=True, exist_ok=True)
         options.output.write_text(write_report(parts, baf.month_sizes(PREPARED), baf.BASE))
         print(f"Wrote {options.output}")
+        return 0
+    if options.command in ("baf-tune", "baf-train"):
+        registry, parts = Registry(REGISTRY, Path.cwd()), baf.load_development(PREPARED)
+        if options.command == "baf-tune":
+            stage2.tune(registry, parts)
+        else:
+            stage2.train(registry, parts, options.version)
         return 0
     if not RAW.exists():
         if not options.accept_licence:
@@ -49,6 +57,9 @@ def main(arguments: list[str] | None = None) -> int:
     prepare.add_argument("--accept-licence", action="store_true", help=baf.LICENCE)
     report = commands.add_parser("baf-report", help="write the BAF data report")
     report.add_argument("--output", type=Path, default=Path("docs/data/baf.md"))
+    commands.add_parser("baf-tune", help="choose settings on month 3 and record every try")
+    train = commands.add_parser("baf-train", help="train and record one version of the models")
+    train.add_argument("version", choices=list(stage2.VARIANTS))
     options = parser.parse_args(arguments)
 
     if options.command == "check-record":
@@ -63,7 +74,7 @@ def main(arguments: list[str] | None = None) -> int:
         print(f"{options.path}: {len(entries)} entries, unaltered")
         return 0
 
-    if options.command in ("baf-prepare", "baf-report"):
+    if options.command.startswith("baf-"):
         try:
             return _baf(options)
         except baf.DataError as error:

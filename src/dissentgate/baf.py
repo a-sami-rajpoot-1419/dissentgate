@@ -39,6 +39,8 @@ SPLIT_ID = "baf-months-012-3-4-gap5-67"
 DEVELOPMENT = ("train", "tune", "calibrate")
 
 CATEGORIES = ("payment_type", "employment_status", "housing_status", "source", "device_os")
+# Left out of the models by the owner's decision. Kept in the data to check for unfair results.
+SENSITIVE = ("customer_age", "income", "employment_status")
 # The authors' datasheet uses negative values for "missing" in these columns.
 MISSING_IF_NEGATIVE = (
     "prev_address_months_count",
@@ -227,20 +229,36 @@ class Encoder:
     """Turns a table into numbers. Learned from training months only."""
 
     numbers: tuple[str, ...]
+    flags: tuple[str, ...]
     levels: dict[str, tuple[str, ...]]
 
     @classmethod
-    def fit(cls, train: pa.Table) -> Encoder:
-        varied = tuple(n for n in NUMBERS if len(np.unique(numbers(train, n))) > 1)
-        return cls(varied, {n: tuple(sorted(pc.unique(train[n]).to_pylist())) for n in CATEGORIES})
+    def fit(cls, train: pa.Table, leave_out: Sequence[str] = SENSITIVE) -> Encoder:
+        """Each column with missing values also gets a yes/no column saying it was missing."""
+        kept = [n for n in NUMBERS if n not in leave_out]
+        varied = tuple(n for n in kept if len(np.unique(numbers(train, n))) > 1)
+        return cls(
+            varied,
+            tuple(n for n in varied if np.isnan(numbers(train, n)).any()),
+            {
+                n: tuple(sorted(pc.unique(train[n]).to_pylist()))
+                for n in CATEGORIES
+                if n not in leave_out
+            },
+        )
 
     @property
     def names(self) -> list[str]:
-        return [*self.numbers, *(f"{n}={v}" for n, values in self.levels.items() for v in values)]
+        return [
+            *self.numbers,
+            *(f"{n} missing" for n in self.flags),
+            *(f"{n}={v}" for n, values in self.levels.items() for v in values),
+        ]
 
     def transform(self, table: pa.Table) -> Floats:
         """One row per case. A category never seen in training becomes all zeros."""
         columns = [numbers(table, name) for name in self.numbers]
+        columns += [np.isnan(numbers(table, name)).astype(np.float64) for name in self.flags]
         for name, values in self.levels.items():
             columns += [
                 pc.equal(table[name], value).to_numpy().astype(np.float64) for value in values

@@ -94,17 +94,18 @@ def test_uncommitted_code_blocks_publishing(tmp_path: Path) -> None:
         subprocess.run(command, cwd=tmp_path, check=True, capture_output=True)  # noqa: S603
 
     git("init")
-    (tmp_path / ".gitignore").write_text("r.*\n")
+    (tmp_path / ".gitignore").write_text("*.lock\n")
     git("add", ".")
     git("commit", "-m", "start")
-    registry = Registry(tmp_path / "r.jsonl", tmp_path)
-    with registry.run(plan(dataset="real")):
-        pass
+    registry = Registry(tmp_path / "experiments/registry.jsonl", tmp_path)
+    for _ in range(2):  # the second run sees a record that has already grown
+        with registry.run(plan(dataset="real")):
+            pass
     (tmp_path / "new.py").write_text("changed = True\n")
     with registry.run(plan(dataset="real")):
         pass
-    clean, dirty = registry.log.verify()
-    assert publishable(clean) == []
+    first, second, dirty = registry.log.verify()
+    assert publishable(first) == publishable(second) == []
     assert publishable(dirty) == ["the code was not committed"]
 
 

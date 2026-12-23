@@ -9,7 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-import warnings
+from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -17,7 +17,6 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 from sklearn.ensemble import HistGradientBoostingClassifier
-from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression
 from sklearn.neural_network import MLPClassifier
 from threadpoolctl import threadpool_limits
@@ -56,9 +55,14 @@ class TrainingConfig:
     trees: int = 150
     leaves: int = 15
     learning_rate: float = 0.05
+    min_leaf: int = 20
+    tree_l2: float = 0.0
     logistic_alpha: float = 1.0
     hidden: int = 16
     epochs: int = 30
+    net_alpha: float = 1e-4
+    net_rate: float = 1e-3
+    net_batch: int = 200
 
 
 @dataclass(frozen=True)
@@ -71,8 +75,8 @@ class ModelBundle:
         return len(self.arrays["fill"])
 
     def _prepare(self, x: Floats) -> Floats:
-        filled = np.where(np.isnan(x), self.arrays["fill"], x)
-        return np.asarray((filled - self.arrays["mean"]) / self.arrays["scale"], dtype=np.float64)
+        a = self.arrays
+        return Preparation(a["fill"], a["mean"], a["scale"]).apply(x)
 
     def raw_scores(self, name: str, x: Floats) -> Floats:
         a = self.arrays
@@ -189,39 +193,79 @@ def bundle_hash(folder: Path) -> str:
     return hashlib.sha256("".join(file_hash(folder / name) for name in FILES).encode()).hexdigest()
 
 
-def fit_models(x: Floats, y: Ints, config: TrainingConfig) -> Arrays:
-    """Fit all three models. `x` must hold training rows only; every statistic comes from it."""
-    fill = np.nanmedian(x, axis=0)
-    filled = np.where(np.isnan(x), fill, x)
-    mean, scale = filled.mean(axis=0), filled.std(axis=0)
-    scale[scale == 0] = 1.0
-    prepared = (filled - mean) / scale
+@dataclass(frozen=True)
+class Preparation:
+    """Typical values used to fill gaps and rescale. Learned from training rows only."""
+
+    fill: Floats
+    mean: Floats
+    scale: Floats
+
+    @classmethod
+    def fit(cls, x: Floats) -> Preparation:
+        fill = np.nanmedian(x, axis=0)
+        filled = np.where(np.isnan(x), fill, x)
+        scale = filled.std(axis=0)
+        scale[scale == 0] = 1.0
+        return cls(fill, filled.mean(axis=0), scale)
+
+    def apply(self, x: Floats) -> Floats:
+        filled = np.where(np.isnan(x), self.fill, x)
+        return np.asarray((filled - self.mean) / self.scale, dtype=np.float64)
+
+
+def fit_trees(x: Floats, y: Ints, config: TrainingConfig) -> HistGradientBoostingClassifier:
     trees = HistGradientBoostingClassifier(
         max_iter=config.trees,
         max_leaf_nodes=config.leaves,
         learning_rate=config.learning_rate,
+        min_samples_leaf=config.min_leaf,
+        l2_regularization=config.tree_l2,
         early_stopping=False,  # its built-in version would pick a random, not a later, check set
         random_state=config.seed,
     )
     with threadpool_limits(config.threads):
-        trees.fit(x, y)
-    linear = LogisticRegression(alpha=config.logistic_alpha, max_iter=1000).fit(prepared, y)
-    net = MLPClassifier((config.hidden,), max_iter=config.epochs, random_state=config.seed)
-    # A fixed number of passes is intended, so "did not converge" is not a useful warning here.
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", ConvergenceWarning)
-        net.fit(prepared, y)
+        return trees.fit(x, y)
+
+
+def fit_linear(prepared: Floats, y: Ints, config: TrainingConfig) -> LogisticRegression:
+    with threadpool_limits(config.threads):
+        return LogisticRegression(alpha=config.logistic_alpha, max_iter=1000).fit(prepared, y)
+
+
+def net_epochs(prepared: Floats, y: Ints, config: TrainingConfig) -> Iterator[MLPClassifier]:
+    """The network after each pass over the data. Tuning and final training share this loop."""
+    net = MLPClassifier(
+        (config.hidden,),
+        alpha=config.net_alpha,
+        learning_rate_init=config.net_rate,
+        batch_size=min(config.net_batch, len(y)),
+        # One generator for the whole run; a plain number would repeat the same shuffle each pass.
+        random_state=np.random.RandomState(config.seed),
+    )
+    small = prepared.astype(np.float32)
+    with threadpool_limits(config.threads):
+        for _ in range(config.epochs):
+            yield net.partial_fit(small, y, classes=[0, 1])
+
+
+def fit_models(x: Floats, y: Ints, config: TrainingConfig) -> Arrays:
+    """Fit all three models. `x` must hold training rows only; every statistic comes from it."""
+    preparation = Preparation.fit(x)
+    prepared = preparation.apply(x)
+    linear = fit_linear(prepared, y, config)
+    *_, net = net_epochs(prepared, y, config)
     return {
-        **flatten_trees(trees),
-        "fill": fill,
-        "mean": mean,
-        "scale": scale,
+        **flatten_trees(fit_trees(x, y, config)),
+        "fill": preparation.fill,
+        "mean": preparation.mean,
+        "scale": preparation.scale,
         "linear_w": linear.coef_[0],
         "linear_b": linear.intercept_,
-        "net_w1": net.coefs_[0],
-        "net_b1": net.intercepts_[0],
-        "net_w2": net.coefs_[1][:, 0],
-        "net_b2": net.intercepts_[1],
+        "net_w1": net.coefs_[0].astype(np.float64),
+        "net_b1": net.intercepts_[0].astype(np.float64),
+        "net_w2": net.coefs_[1][:, 0].astype(np.float64),
+        "net_b2": net.intercepts_[1].astype(np.float64),
         "calibration": np.tile([1.0, 0.0], (len(MODEL_NAMES), 1)),
     }
 
