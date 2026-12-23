@@ -81,7 +81,7 @@ Version 1 has no language model, so its app has no prompts to attack. Two rules 
 - Every push runs: secret scan, lint, types, tests, clean install, website build and a small synthetic training run.
 - Tests check behaviour. A bug fix comes with a test that failed before the fix.
 - Structured logs with a request ID, a health check, and counts of errors, delays and decisions.
-- One topic per branch, clear commit messages. Nothing is pushed or deployed without the owner's request.
+- One topic per branch, clear commit messages. Finished, checked work may be merged and pushed. Nothing is deployed or published without the owner's approval.
 
 ## Before release
 

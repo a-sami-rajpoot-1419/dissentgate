@@ -9,6 +9,7 @@ requires-python = ">=3.12"
 dependencies = [
   "fastapi>=0.115",
   "numpy>=2.0",
+  "pyarrow>=27.0",
   "pydantic>=2.9",
   "scikit-learn>=1.10",
   "threadpoolctl>=3.5",
@@ -50,5 +51,5 @@ strict = true
 files = ["src"]
 
 [[tool.mypy.overrides]]
-module = ["sklearn.*", "threadpoolctl.*"]
+module = ["pyarrow.*", "sklearn.*", "threadpoolctl.*"]
 ignore_missing_imports = true

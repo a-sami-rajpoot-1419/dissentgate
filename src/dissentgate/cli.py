@@ -1,4 +1,4 @@
-"""Command line: `dissentgate synthetic-run` and `dissentgate check-record`."""
+"""Command line for the synthetic run, the experiment record and the BAF data."""
 
 from __future__ import annotations
 
@@ -7,9 +7,32 @@ import json
 import sys
 from pathlib import Path
 
+from dissentgate import baf
+from dissentgate.baf_report import write_report
 from dissentgate.models import TrainingConfig
 from dissentgate.pipeline import run_synthetic
 from dissentgate.recorder import AppendOnlyLog, RecordError, Registry, check_extends
+
+RAW = Path("data/raw/baf/Base.zip")
+PREPARED = Path("data/prepared/baf-base.parquet")
+
+
+def _baf(options: argparse.Namespace) -> int:
+    if options.command == "baf-report":
+        parts = baf.load_development(PREPARED)
+        options.output.parent.mkdir(parents=True, exist_ok=True)
+        options.output.write_text(write_report(parts, baf.month_sizes(PREPARED), baf.BASE))
+        print(f"Wrote {options.output}")
+        return 0
+    if not RAW.exists():
+        if not options.accept_licence:
+            print(f"Read the terms at {baf.PAGE}\n{baf.LICENCE}\nThen add --accept-licence.")
+            return 1
+        print("Downloading about 86 MB from Kaggle.")
+        baf.download(RAW)
+    baf.prepare(RAW, PREPARED)
+    print(f"Checked and saved {PREPARED}")
+    return 0
 
 
 def main(arguments: list[str] | None = None) -> int:
@@ -22,6 +45,10 @@ def main(arguments: list[str] | None = None) -> int:
     check = commands.add_parser("check-record", help="verify that no recorded run was altered")
     check.add_argument("path", type=Path)
     check.add_argument("--older", type=Path, help="earlier copy that must be unchanged")
+    prepare = commands.add_parser("baf-prepare", help="download, check and convert the BAF data")
+    prepare.add_argument("--accept-licence", action="store_true", help=baf.LICENCE)
+    report = commands.add_parser("baf-report", help="write the BAF data report")
+    report.add_argument("--output", type=Path, default=Path("docs/data/baf.md"))
     options = parser.parse_args(arguments)
 
     if options.command == "check-record":
@@ -35,6 +62,13 @@ def main(arguments: list[str] | None = None) -> int:
             return 1
         print(f"{options.path}: {len(entries)} entries, unaltered")
         return 0
+
+    if options.command in ("baf-prepare", "baf-report"):
+        try:
+            return _baf(options)
+        except baf.DataError as error:
+            print(f"Data problem: {error}", file=sys.stderr)
+            return 1
 
     # Made-up runs stay out of experiments/, which holds real results only.
     registry = Registry(options.output / "registry.jsonl", Path.cwd())

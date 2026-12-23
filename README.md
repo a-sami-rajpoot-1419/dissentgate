@@ -4,7 +4,7 @@ When several fraud models agree, act. When they disagree, ask a person.
 
 DissentGate is a research project about one question: **when fraud changes and the truth arrives late, can agreement between models be trusted to replace a human review?**
 
-> **Status: foundation only.** No model has been trained on real data, and there are no results to report. Any number the code prints today comes from made-up data and only shows that the pipeline runs.
+> **Status: data ready, no results yet.** The [first dataset](docs/data/baf.md) is loaded, checked and split. No model has been trained on it. Numbers from `synthetic-run` come from made-up data and only show that the pipeline runs.
 
 ## Try it
 
@@ -32,6 +32,16 @@ Send it a case with eight values (use `null` for a missing one):
 curl -s localhost:8000/v1/score -H 'content-type: application/json' -d '{"features":[0.2,-1,0.5,null,1.1,0,0,0.3]}'
 ```
 
+Get the research data (86 MB, [non-commercial licence](docs/data/baf.md)) and rebuild its report:
+
+```bash
+uv run dissentgate baf-prepare --accept-licence
+```
+
+```bash
+uv run dissentgate baf-report
+```
+
 The website is in `web/`: run `npm ci`, then `npm run dev`.
 
 ## How it works today
@@ -53,7 +63,8 @@ The current rule is an equal average plus a disagreement check. It is a baseline
 | Part | Where |
 |---|---|
 | Append-only experiment record, with a limit on test looks | `src/dissentgate/recorder.py` |
-| Splits that respect time | `src/dissentgate/splits.py` |
+| Research data: download, checks, split | `src/dissentgate/baf.py` |
+| Splits that respect time, for made-up data | `src/dissentgate/splits.py` |
 | Models and safe model files | `src/dissentgate/models.py` |
 | Decision rule and costs | `src/dissentgate/policy.py` |
 | Measures | `src/dissentgate/metrics.py` |

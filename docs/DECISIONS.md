@@ -4,6 +4,10 @@ Newest first. Entries are not rewritten; a changed decision gets a new entry.
 
 | Date | Decision | Reason | Decided by |
 |---|---|---|---|
+| 2026-12-23 | BAF is the development dataset; its CC BY-NC-SA 4.0 terms are accepted. IEEE-CIS moves to second check | IEEE-CIS needs rules only the owner can accept | Owner |
+| 2026-12-23 | BAF split: months 0–2 train, 3 tune, 4 calibrate, 5 unused, 6–7 test. The gap is only before the test, not between every period | BAF gives months only, so a gap costs a whole month. All fitting happens at one moment, just before the test, so that is where late answers matter. Gaps everywhere would leave one test month and no way to see change over time | Agent; the owner can overrule it before stage 2 |
+| 2026-12-23 | pyarrow added to read CSV and store Parquet | Parquet is in the scope; no known open vulnerability when checked | Agent, under the scope |
+| 2026-12-23 | Finished, verified work in this repo is branched, merged and pushed without asking first. Force-pushes, deleting branches, skipping hooks, deploying and publishing still need approval | Owner's instruction | Owner |
 | 2026-12-23 | Scope approved, with a new name and legal pages added | Owner's instruction | Owner |
 | 2026-12-23 | Project renamed to **DissentGate** | The earlier name matched a live US trademark for threat-detection software (reg. 3533187) and existing fraud products | Owner |
 | 2026-12-23 | LightGBM replaced by scikit-learn's histogram boosted trees | LightGBM has an unfixed flaw in reading model files (CVE-2026-92786). The replacement uses the same kind of algorithm, had no known open vulnerability when checked, and adds no dependency. XGBoost had none listed either, but a similar weakness has been [reported publicly](https://medium.com/@aviral23/i-found-5-security-vulnerabilities-in-xgboost-heres-what-happened-189327f97fbf) | Owner asked for a secure replacement; agent chose it |
@@ -24,5 +28,5 @@ This was a search, not legal clearance. A lawyer should check before any commerc
 
 ## Still needed from the owner
 
-- Acceptance of the Kaggle IEEE-CIS rules, before stage 1.
+- Acceptance of the Kaggle IEEE-CIS rules, before stage 4.
 - Questions 5, 6 and 7 in section 12 of the [scope](SCOPE.md).
