@@ -37,8 +37,13 @@ def _baf(options: argparse.Namespace) -> int:
         tuned = stage2.tuned_config(registry.log.verify())
         rolling.make_all(registry, baf.load_development(PREPARED), tuned, SCORES)
         return 0
-    if options.command in ("baf-combine", "baf-confirm"):
-        step = stage3.search if options.command == "baf-combine" else stage3.confirm
+    if options.command in ("baf-combine", "baf-ceiling", "baf-confirm"):
+        steps = {
+            "baf-combine": stage3.search,
+            "baf-ceiling": stage3.ceiling,
+            "baf-confirm": stage3.confirm,
+        }
+        step = steps[options.command]
         step(Registry(REGISTRY, Path.cwd()), baf.load_development(PREPARED), SCORES)
         return 0
     if options.command in ("baf-tune", "baf-train"):
@@ -79,6 +84,7 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser("baf-models-report", help="write the stage 2 results from the record")
     commands.add_parser("baf-scores", help="make the month by month base scores for stage 3")
     commands.add_parser("baf-combine", help="compare ways of combining, on months 2 and 3")
+    commands.add_parser("baf-ceiling", help="most that weighting the models could ever save")
     commands.add_parser("baf-confirm", help="judge the chosen settings on month 4, once")
     options = parser.parse_args(arguments)
 

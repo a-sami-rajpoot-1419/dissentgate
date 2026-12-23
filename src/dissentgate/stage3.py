@@ -31,7 +31,7 @@ Floats = NDArray[np.float64]
 Ints = NDArray[np.int64]
 Entry = dict[str, Any]
 
-SEARCH_STAGE, CONFIRM_STAGE = "3-search", "3-confirm"
+SEARCH_STAGE, CONFIRM_STAGE, CEILING_STAGE = "3-search", "3-confirm", "3-ceiling"
 CHOICE_MONTHS, CONFIRM_MONTH = (2, 3), 4
 SEEDS = range(5)
 CAPACITY = 0.05
@@ -150,6 +150,51 @@ def search(registry: Registry, parts: dict[str, pa.Table], folder: Path) -> None
                 best, chosen[family] = average, method
             shown = {m: round(float(np.mean(c)), 1) for m, c in costs.items()}
             print(f"{family} {number}/{len(tries)}: {average:.1f} {shown}", flush=True)
+
+
+def ceiling(registry: Registry, parts: dict[str, pa.Table], folder: Path) -> None:
+    """How much could any weighting of the scores save? Measured by letting it see the answers.
+
+    These numbers are not results: each method learns from the very month it is judged on. They
+    are an optimistic limit that shows whether the weighting or the models hold us back.
+    """
+    entries = registry.log.verify()
+    data = load_months(entries, parts, folder, last=max(CHOICE_MONTHS))
+    trees = Method("single", model=MODEL_NAMES[0])
+    cheating = {
+        "trees alone": trees,
+        "stacking": Method("stacking"),
+        "ours, 8 situations": Method("ours", situations=8, spread=True, hold_back=1.0),
+        "ours, 32 situations": Method("ours", situations=32, spread=True, hold_back=1.0),
+    }
+    plan = _plan(
+        entries,
+        CEILING_STAGE,
+        "The three models make too similar mistakes: even weights fitted on the answers save less "
+        "than 5% against the trees alone.",
+        {"methods": {k: asdict(m) for k, m in cheating.items()}, "sees_the_answers": True},
+    )
+    with registry.run(plan) as outcome, threadpool_limits(THREADS):
+        saved: dict[str, list[float]] = {name: [] for name in cheating}
+        alike: list[list[float]] = []
+        for months in data.values():
+            for month in CHOICE_MONTHS:
+                now = months[month - 1]
+                honest = _cost(trees, months, month, CAPACITY)
+                for name, method in cheating.items():
+                    actions = decide(method, [now], now, CAPACITY)
+                    cost = 1000 * case_costs(now.labels, actions).mean()
+                    saved[name].append(float(100 * (1 - cost / honest)))
+                ranks = np.argsort(np.argsort(now.scores[now.labels == 1], axis=0), axis=0)
+                alike.append(np.corrcoef(ranks.T)[np.triu_indices(len(MODEL_NAMES), 1)].tolist())
+        outcome.metrics = {
+            "saving_percent": {k: float(np.mean(v)) for k, v in saved.items()},
+            "rank_correlation_on_fraud": np.mean(alike, axis=0).tolist(),
+        }
+        most = max(outcome.metrics["saving_percent"].values())
+        outcome.finding = f"Even seeing the answers, the most saved is {most:.1f}%."
+        outcome.decision = "investigate"
+        print(outcome.metrics, outcome.finding, flush=True)
 
 
 def winners(entries: list[Entry]) -> dict[str, Method]:

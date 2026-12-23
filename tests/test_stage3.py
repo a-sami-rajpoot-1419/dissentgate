@@ -32,6 +32,8 @@ def test_search_never_loads_month_4_and_confirmation_runs_once(
     month_4 = [rolling.score_path(tmp_path, seed, 4) for seed in stage3.SEEDS]
     hidden = [path.rename(path.with_suffix(".hidden")) for path in month_4]
     stage3.search(registry, parts, tmp_path)
+    stage3.ceiling(registry, parts, tmp_path)
+    assert registry.log.verify()[-1]["config"]["sees_the_answers"]
     for path in hidden:
         path.rename(path.with_suffix(".npz"))
 
