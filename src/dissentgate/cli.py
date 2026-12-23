@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-from dissentgate import baf, stage2
+from dissentgate import baf, stage2, stage2_report
 from dissentgate.baf_report import write_report
 from dissentgate.models import TrainingConfig
 from dissentgate.pipeline import run_synthetic
@@ -24,6 +24,12 @@ def _baf(options: argparse.Namespace) -> int:
         options.output.parent.mkdir(parents=True, exist_ok=True)
         options.output.write_text(write_report(parts, baf.month_sizes(PREPARED), baf.BASE))
         print(f"Wrote {options.output}")
+        return 0
+    if options.command == "baf-models-report":
+        page = Path("docs/results/stage-2.md")
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_text(stage2_report.write_report(Registry(REGISTRY, Path.cwd()).log.verify()))
+        print(f"Wrote {page}")
         return 0
     if options.command in ("baf-tune", "baf-train"):
         registry, parts = Registry(REGISTRY, Path.cwd()), baf.load_development(PREPARED)
@@ -60,6 +66,7 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser("baf-tune", help="choose settings on month 3 and record every try")
     train = commands.add_parser("baf-train", help="train and record one version of the models")
     train.add_argument("version", choices=list(stage2.VARIANTS))
+    commands.add_parser("baf-models-report", help="write the stage 2 results from the record")
     options = parser.parse_args(arguments)
 
     if options.command == "check-record":

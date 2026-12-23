@@ -4,6 +4,8 @@ Newest first. Entries are not rewritten; a changed decision gets a new entry.
 
 | Date | Decision | Reason | Decided by |
 |---|---|---|---|
+| 2026-12-23 | The three drifting `velocity` columns stay in the models | Dropping them lowered month 3 PR-AUC slightly for two of three models, so the rule written before the runs says keep | Agent, by the recorded rule |
+| 2026-12-23 | Wrong blocks per age group are reported for every later method, including consensus | Honest people over 50 are blocked far more often than those under 30, even though the models do not see age. See the [stage 2 results](results/stage-2.md) | Agent, under the scope |
 | 2026-12-23 | Age, income and employment status are left out of the models. They are used only to check fairness, and in one labelled comparison version | A model could refuse honest people because of their age | Owner |
 | 2026-12-23 | Stage 2 trains on months 0–2, chooses on month 3 and judges on month 4. Each model gets 12 recorded tries, chosen by PR-AUC | Month 4 stays free of stage 2 choices, so its results are honest, and no test look is used | Agent, under the scope |
 | 2026-12-23 | Columns with missing values get an extra yes/no column | The data report shows that missing values carry a signal | Agent, under the scope |

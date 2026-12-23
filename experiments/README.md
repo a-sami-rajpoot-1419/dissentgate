@@ -1,6 +1,6 @@
 # Experiment rules and record
 
-Every training or evaluation run on real data is recorded, **including failures**. The recorder is `src/dissentgate/recorder.py`. No real run has been recorded yet.
+Every training or evaluation run on real data is recorded, **including failures**. The recorder is `src/dissentgate/recorder.py`.
 
 ## What is recorded
 
