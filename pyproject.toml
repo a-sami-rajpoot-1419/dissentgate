@@ -12,6 +12,7 @@ dependencies = [
   "pyarrow>=27.0",
   "pydantic>=2.9",
   "scikit-learn>=1.10",
+  "scipy>=1.14",
   "threadpoolctl>=3.5",
   "uvicorn>=0.30",
 ]
@@ -51,5 +52,5 @@ strict = true
 files = ["src"]
 
 [[tool.mypy.overrides]]
-module = ["pyarrow.*", "sklearn.*", "threadpoolctl.*"]
+module = ["pyarrow.*", "scipy.*", "sklearn.*", "threadpoolctl.*"]
 ignore_missing_imports = true

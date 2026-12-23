@@ -1,0 +1,305 @@
+"""Stage 3: compare ways of combining the models, choose on months 2 and 3, confirm on month 4."""
+
+from __future__ import annotations
+
+from dataclasses import asdict, replace
+from itertools import product
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pyarrow as pa
+from numpy.typing import NDArray
+from threadpoolctl import threadpool_limits
+
+from dissentgate import baf, rolling
+from dissentgate.consensus import (
+    Method,
+    Month,
+    automatic_errors,
+    case_costs,
+    decide,
+    review_needed,
+)
+from dissentgate.metrics import mistakes_fixed_and_added
+from dissentgate.models import MODEL_NAMES
+from dissentgate.policy import Action
+from dissentgate.recorder import RecordError, Registry, RunPlan
+from dissentgate.stage2 import AGES, RESAMPLES
+
+Floats = NDArray[np.float64]
+Ints = NDArray[np.int64]
+Entry = dict[str, Any]
+
+SEARCH_STAGE, CONFIRM_STAGE = "3-search", "3-confirm"
+CHOICE_MONTHS, CONFIRM_MONTH = (2, 3), 4
+SEEDS = range(5)
+CAPACITY = 0.05
+CAPACITIES = (0.01, 0.05, 0.10)
+TARGETS = (0.005, 0.0075, 0.01)
+SHARES = tuple(round(0.01 * i, 2) for i in range(1, 51))
+BASELINES = ("single", "average", "stacking", "daunt")
+FAMILIES = (*BASELINES, "ours")
+THREADS = 6
+
+
+def candidates(family: str, stacking: Method | None = None) -> list[Method]:
+    """Twelve tries per method, except DAUNT, which has two published rules and no settings."""
+    if family == "single":
+        return [
+            Method("single", model=m, memory=k, disagreement=d)
+            for m, k, d in product(MODEL_NAMES, (1.0, 0.5), (0.0, 0.25))
+        ]
+    if family in ("average", "stacking"):
+        return [
+            Method(family, memory=k, strictness=s, disagreement=d)  # type: ignore[arg-type]
+            for k, s, d in product((1.0, 0.5, 0.25), (1.0, 100.0), (0.0, 0.25))
+        ]
+    if family == "daunt":
+        return [Method("daunt", disagreement=1.0), Method("daunt")]
+    if stacking is None:
+        raise ValueError("our method starts from the best stacking settings")
+    return [
+        replace(stacking, kind="ours", situations=n, spread=s, disagreement=d)
+        for n, s, d in product((0, 4, 8), (False, True), (0.0, 0.25))
+    ]
+
+
+def load_months(
+    entries: list[Entry], parts: dict[str, pa.Table], folder: Path, last: int
+) -> dict[int, list[Month]]:
+    """Saved forecasts per seed, up to month `last`, checked against the record."""
+    tables = rolling.by_month(parts)
+    # Learned from month 0 only, which no method is judged on.
+    encoder = baf.Encoder.fit(tables[0])
+    hashes = {
+        (e["seed"], e["config"]["month"]): e["metrics"]["file_sha256"]
+        for e in entries
+        if e["stage"] == rolling.STAGE and e["status"] == "completed"
+    }
+    result: dict[int, list[Month]] = {}
+    context = {m: encoder.transform(tables[m]) for m in rolling.MONTHS if m <= last}
+    for seed in SEEDS:
+        result[seed] = []
+        for month, columns in context.items():
+            saved = rolling.load_scores(folder, seed, month, hashes[seed, month])
+            if not np.array_equal(saved["labels"], baf.labels(tables[month])):
+                raise baf.DataError(f"month {month}: scores and data are not in the same order")
+            result[seed].append(
+                Month(
+                    saved["scores"], saved["labels"].astype(np.int64), columns, saved.get("daunt")
+                )
+            )
+    return result
+
+
+def _plan(entries: list[Entry], stage: str, hypothesis: str, config: dict[str, Any]) -> RunPlan:
+    base = [e["run_id"] for e in entries if e["stage"] == rolling.STAGE]
+    return RunPlan(
+        stage=stage,
+        hypothesis=hypothesis,
+        dataset="baf-base",
+        dataset_hash=baf.BASE.sha256,
+        split_id=rolling.SPLIT_ID,
+        rows=sum(
+            e["rows"] for e in entries if e["stage"] == rolling.STAGE and e["seed"] == SEEDS[0]
+        ),
+        is_sample=False,
+        simulated=[
+            "answers known at the start of the next month",
+            "reviewers who are always right",
+        ],
+        model="consensus",
+        config={**config, "seeds": list(SEEDS), "base_runs": base},
+        seed=SEEDS[0],
+        threads=THREADS,
+    )
+
+
+def _cost(method: Method, months: list[Month], month: int, capacity: float) -> float:
+    past, now = months[: month - 1], months[month - 1]
+    return float(1000 * case_costs(now.labels, decide(method, past, now, capacity)).mean())
+
+
+def search(registry: Registry, parts: dict[str, pa.Table], folder: Path) -> None:
+    """Try every candidate on months 2 and 3. Month 4 is not even loaded."""
+    entries = registry.log.verify()
+    data = load_months(entries, parts, folder, last=max(CHOICE_MONTHS))
+    chosen: dict[str, Method] = {}
+    for family in FAMILIES:
+        tries = candidates(family, chosen.get("stacking"))
+        best = np.inf
+        for number, method in enumerate(tries, 1):
+            plan = _plan(
+                entries,
+                SEARCH_STAGE,
+                f"{family}, setting {number} of {len(tries)}. Lowest average cost on months 2 and "
+                "3 with 5% reviewed wins.",
+                {"family": family, "method": asdict(method), "capacity": CAPACITY},
+            )
+            with registry.run(plan) as outcome, threadpool_limits(THREADS):
+                costs = {
+                    str(m): [_cost(method, data[seed], m, CAPACITY) for seed in SEEDS]
+                    for m in CHOICE_MONTHS
+                }
+                average = float(np.mean(list(costs.values())))
+                outcome.metrics = {"cost_per_1000": costs, "average": average}
+                outcome.decision = "keep" if average < best else "reject"
+                outcome.finding = "Best so far." if average < best else "Not better."
+            if average < best:
+                best, chosen[family] = average, method
+            shown = {m: round(float(np.mean(c)), 1) for m, c in costs.items()}
+            print(f"{family} {number}/{len(tries)}: {average:.1f} {shown}", flush=True)
+
+
+def winners(entries: list[Entry]) -> dict[str, Method]:
+    """The best recorded settings of each family. Raises if the search is incomplete."""
+    result: dict[str, Method] = {}
+    for family in FAMILIES:
+        done = [
+            e
+            for e in entries
+            if e["stage"] == SEARCH_STAGE
+            and e["config"]["family"] == family
+            and e["status"] == "completed"
+        ]
+        expected = len(candidates(family, result.get("stacking")))
+        if len(done) != expected:
+            raise RuntimeError(f"{family}: expected {expected} finished tries, found {len(done)}")
+        best = min(done, key=lambda e: e["metrics"]["average"])
+        result[family] = Method(**best["config"]["method"])
+    return result
+
+
+def compare(costs: Floats, baseline: Floats) -> dict[str, Any]:
+    """Saving against a baseline in percent, with a 95% range from resampling cases."""
+    rng = np.random.default_rng(0)
+    drawn = []
+    for _ in range(RESAMPLES):
+        rows = rng.integers(0, len(costs), len(costs))
+        drawn.append(100 * (1 - costs[rows].mean() / baseline[rows].mean()))
+    low, high = np.quantile(drawn, [0.025, 0.975])
+    return {
+        "saving_percent": float(100 * (1 - costs.mean() / baseline.mean())),
+        "range": [float(low), float(high)],
+    }
+
+
+def _blocked_by_age(actions: Ints, labels: Ints, age: Floats) -> dict[str, float]:
+    return {
+        name: float((actions[(age >= low) & (age < high) & (labels == 0)] == Action.BLOCK).mean())
+        for name, (low, high) in AGES.items()
+    }
+
+
+def _describe(
+    method: Method, data: dict[int, list[Month]], age: Floats, single: dict[int, Ints] | None
+) -> tuple[dict[str, Any], Floats, dict[int, Ints]]:
+    """Measures averaged over seeds, the average cost of each case, and the actions."""
+    rows, costs, taken = [], [], {}
+    for seed, months in data.items():
+        past, now = months[:-1], months[-1]
+        actions = taken[seed] = decide(method, past, now, CAPACITY)
+        costs.append(case_costs(now.labels, actions))
+        errors, automatic = automatic_errors(now.labels, actions)
+        reviewed = actions == Action.REVIEW
+        row = {
+            **{f"cost_at_{c:.0%}": _cost(method, months, CONFIRM_MONTH, c) for c in CAPACITIES},
+            "automatic_error_rate": errors / automatic,
+            "fraud_per_100_reviews": float(100 * now.labels[reviewed].mean()),
+            **{
+                f"honest_blocked, {k}": v
+                for k, v in _blocked_by_age(actions, now.labels, age).items()
+            },
+        }
+        if single is not None:
+            # A case sent to a person counts as decided correctly.
+            change = mistakes_fixed_and_added(
+                now.labels,
+                np.where(single[seed] == Action.REVIEW, now.labels, single[seed]),
+                np.where(reviewed, now.labels, actions),
+            )
+            row |= {"mistakes_fixed": change.fixed, "mistakes_added": change.added}
+        rows.append(row)
+    return (
+        {
+            name: {
+                "mean": float(np.mean([r[name] for r in rows])),
+                "low": float(min(r[name] for r in rows)),
+                "high": float(max(r[name] for r in rows)),
+            }
+            for name in rows[0]
+        },
+        np.mean(costs, axis=0),
+        taken,
+    )
+
+
+def _limits(method: Method, data: dict[int, list[Month]]) -> dict[str, Any]:
+    """For each error target: the review share chosen beforehand, and whether the target held."""
+    result: dict[str, Any] = {}
+    for target in TARGETS:
+        rows = []
+        for months in data.values():
+            for month in (3, 4):
+                past, now = months[: month - 1], months[month - 1]
+                share = review_needed(method, past, target, SHARES)
+                rate = None
+                if share is not None:
+                    errors, automatic = automatic_errors(
+                        now.labels, decide(method, past, now, share)
+                    )
+                    rate = errors / automatic
+                rows.append({"month": month, "share": share, "error_rate": rate})
+        result[str(target)] = rows
+    return result
+
+
+def confirm(registry: Registry, parts: dict[str, pa.Table], folder: Path) -> None:
+    """Judge the chosen settings on month 4. Allowed once, so month 4 cannot become a guide."""
+    entries = registry.log.verify()
+    if any(e["stage"] == CONFIRM_STAGE and e["status"] == "completed" for e in entries):
+        raise RecordError("month 4 was already used to confirm stage 3")
+    chosen = winners(entries)
+    methods: dict[str, Method] = {**chosen}
+    ours = chosen["ours"]
+    methods["ours with random checks"] = replace(ours, audit=0.1)
+    if ours.situations:
+        methods["ours without situations"] = replace(ours, situations=0)
+    if ours.spread:
+        methods["ours without spread"] = replace(ours, spread=False)
+    if ours.disagreement:
+        methods["ours without disagreement"] = replace(ours, disagreement=0.0)
+    if ours.memory < 1:
+        methods["ours without memory"] = replace(ours, memory=1.0)
+    plan = _plan(
+        entries,
+        CONFIRM_STAGE,
+        "Our method costs less than the strongest baseline on month 4, with a 95% range above "
+        "zero. Settings come from months 2 and 3.",
+        {"methods": {k: asdict(m) for k, m in methods.items()}, "capacity": CAPACITY},
+    )
+    data = load_months(entries, parts, folder, last=CONFIRM_MONTH)
+    age = parts["calibrate"]["customer_age"].to_numpy()
+    with registry.run(plan) as outcome, threadpool_limits(THREADS):
+        costs: dict[str, Floats] = {}
+        single: dict[int, Ints] | None = None
+        outcome.metrics["methods"] = {}
+        for name, method in methods.items():
+            found, costs[name], actions = _describe(method, data, age, single)
+            if name == "single":
+                single = actions
+            outcome.metrics["methods"][name] = found
+            print(name, {k: round(v["mean"], 4) for k, v in found.items()}, flush=True)
+        strongest = min(BASELINES, key=lambda b: float(costs[b].mean()))
+        outcome.metrics["strongest_baseline"] = strongest
+        outcome.metrics["savings"] = {
+            name: {b: compare(costs[name], costs[b]) for b in BASELINES if b != name}
+            for name in methods
+        }
+        outcome.metrics["error_limits"] = _limits(ours, data)
+        against = outcome.metrics["savings"]["ours"][strongest]
+        held = against["range"][0] > 0
+        outcome.finding = f"Saving against {strongest}: {against}. Expectation held: {held}."
+        outcome.decision = "keep" if held else "investigate"
+        print(outcome.finding, flush=True)

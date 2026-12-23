@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-from dissentgate import baf, rolling, stage2, stage2_report
+from dissentgate import baf, rolling, stage2, stage2_report, stage3
 from dissentgate.baf_report import write_report
 from dissentgate.models import TrainingConfig
 from dissentgate.pipeline import run_synthetic
@@ -36,6 +36,10 @@ def _baf(options: argparse.Namespace) -> int:
         registry = Registry(REGISTRY, Path.cwd())
         tuned = stage2.tuned_config(registry.log.verify())
         rolling.make_all(registry, baf.load_development(PREPARED), tuned, SCORES)
+        return 0
+    if options.command in ("baf-combine", "baf-confirm"):
+        step = stage3.search if options.command == "baf-combine" else stage3.confirm
+        step(Registry(REGISTRY, Path.cwd()), baf.load_development(PREPARED), SCORES)
         return 0
     if options.command in ("baf-tune", "baf-train"):
         registry, parts = Registry(REGISTRY, Path.cwd()), baf.load_development(PREPARED)
@@ -74,6 +78,8 @@ def main(arguments: list[str] | None = None) -> int:
     train.add_argument("version", choices=list(stage2.VARIANTS))
     commands.add_parser("baf-models-report", help="write the stage 2 results from the record")
     commands.add_parser("baf-scores", help="make the month by month base scores for stage 3")
+    commands.add_parser("baf-combine", help="compare ways of combining, on months 2 and 3")
+    commands.add_parser("baf-confirm", help="judge the chosen settings on month 4, once")
     options = parser.parse_args(arguments)
 
     if options.command == "check-record":

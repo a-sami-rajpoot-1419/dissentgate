@@ -4,6 +4,9 @@ Newest first. Entries are not rewritten; a changed decision gets a new entry.
 
 | Date | Decision | Reason | Decided by |
 |---|---|---|---|
+| 2026-12-23 | Stage 3 uses rolling months: for each month from 1 to 4 the models train on earlier months only. Methods are chosen on months 2 and 3 and confirmed on month 4 once. Split name `baf-rolling-months-1-to-4` | Gives several periods to compare, as the scope asks, and keeps one clean check. Month 3 also chose the base model settings, which affects every method alike | Agent, under the scope |
+| 2026-12-23 | DAUNT is rebuilt from the paper with our three models instead of its five, and without class weighting. Both its review rules are tested | Compares ways of combining, not base models. Its code was not downloaded; two details that did not display in the paper do not affect which cases are reviewed | Agent, under the scope |
+| 2026-12-23 | "Situations" are found from where the shared weights were wrong, not from the average error | A test showed that average error misses a model that reads a group backwards | Agent, under the scope |
 | 2026-12-23 | The three drifting `velocity` columns stay in the models | Dropping them lowered month 3 PR-AUC slightly for two of three models, so the rule written before the runs says keep | Agent, by the recorded rule |
 | 2026-12-23 | Wrong blocks per age group are reported for every later method, including consensus | Honest people over 50 are blocked far more often than those under 30, even though the models do not see age. See the [stage 2 results](results/stage-2.md) | Agent, under the scope |
 | 2026-12-23 | Age, income and employment status are left out of the models. They are used only to check fairness, and in one labelled comparison version | A model could refuse honest people because of their age | Owner |
