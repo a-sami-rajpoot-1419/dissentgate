@@ -221,6 +221,9 @@ def test_every_step_runs_on_cards_and_ignores_the_other_dataset(
     rolling.make_scores(registry, parts, tuned, tmp_path, CARDS)
     stage3.search(registry, parts, tmp_path, CARDS)
     stage3.ceiling(registry, parts, tmp_path, CARDS)
+    monkeypatch.setattr(stage3, "MODEL_NAMES", ("neural_network",))  # the only one tried here
+    stage3.scaling(registry, parts, tmp_path, CARDS)
+    assert "trees, as they are" in registry.log.verify()[-1]["metrics"]["methods"]
     entries = registry.log.verify()
     with pytest.raises(RuntimeError, match="found 0"):
         stage3.winners(entries, BAF)

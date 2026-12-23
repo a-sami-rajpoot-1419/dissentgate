@@ -3,7 +3,14 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from dissentgate.consensus import Method, Month, case_costs, chance_of_fraud, decide
+from dissentgate.consensus import (
+    Method,
+    Month,
+    case_costs,
+    chance_of_fraud,
+    decide,
+    rescale_with_answers,
+)
 from dissentgate.metrics import describe_decisions
 from dissentgate.policy import Action, Costs
 
@@ -79,3 +86,15 @@ def test_case_costs_add_up_to_the_reported_cost() -> None:
     actions = decide(Method("average"), [make_month(0)], now, 0.05)
     reported = describe_decisions(now.labels, actions, Costs())["cost_per_1000"]
     assert 1000 * case_costs(now.labels, actions).mean() == pytest.approx(reported)
+
+
+def test_raw_scores_are_not_changed_and_rescaling_repairs_a_bad_scale() -> None:
+    rng = np.random.default_rng(0)
+    p = rng.beta(0.5, 5, 20_000)
+    y = (rng.random(len(p)) < p).astype(np.int64)
+    squeezed = p**2 / (p**2 + (1 - p) ** 2)  # same order, log-odds doubled
+    now = Month(np.column_stack([squeezed] * 3), y, np.zeros((len(p), 1)))
+    raw = chance_of_fraud(Method("raw", model="boosted_trees"), [], now)
+    assert np.array_equal(raw, squeezed)
+    assert np.abs(rescale_with_answers(squeezed, y) - p).mean() < 0.01
+    assert np.abs(squeezed - p).mean() > 0.03

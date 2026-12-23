@@ -106,7 +106,12 @@ def _research(options: argparse.Namespace) -> int:
         tuned = stage2.tuned_config(entries, source=source)
         members.try_members(registry, parts, scores, tuned, source)
     else:
-        steps = {"combine": stage3.search, "ceiling": stage3.ceiling, "confirm": stage3.confirm}
+        steps = {
+            "combine": stage3.search,
+            "ceiling": stage3.ceiling,
+            "scaling": stage3.scaling,
+            "confirm": stage3.confirm,
+        }
         steps[step](registry, parts, folder, source)
     return 0
 
@@ -143,6 +148,7 @@ def main(arguments: list[str] | None = None) -> int:
         "last-scores": "make the base scores for period 4, only before confirming",
         "combine": "compare ways of combining, on periods 2 and 3",
         "ceiling": "most that weighting the models could ever save",
+        "scaling": "check that a saving is not only a badly scaled baseline",
         "members": "test whether other kinds of model add something",
         "consensus-report": "write the card results from the record",
         "confirm": "judge the chosen settings on period 4, once",

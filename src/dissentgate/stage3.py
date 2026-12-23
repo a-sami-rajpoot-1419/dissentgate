@@ -21,7 +21,9 @@ from dissentgate.consensus import (
     Month,
     automatic_errors,
     case_costs,
+    chance_of_fraud,
     decide,
+    rescale_with_answers,
     review_needed,
 )
 from dissentgate.datasets import BAF, Dataset
@@ -36,6 +38,7 @@ Ints = NDArray[np.int64]
 Entry = dict[str, Any]
 
 SEARCH_STAGE, CONFIRM_STAGE, CEILING_STAGE = "3-search", "3-confirm", "3-ceiling"
+SCALING_STAGE = "3-scaling"
 CHOICE_MONTHS, CONFIRM_MONTH = (2, 3), 4
 SEEDS = range(5)
 CAPACITY = 0.05
@@ -212,6 +215,71 @@ def ceiling(
         outcome.finding = f"Even seeing the answers, the most saved is {most:.1f}%."
         outcome.decision = "investigate"
         print(outcome.metrics, outcome.finding, flush=True)
+
+
+def scaling(
+    registry: Registry, parts: dict[str, pa.Table], folder: Path, source: Dataset = BAF
+) -> None:
+    """Is a saving real, or is the baseline only badly scaled?
+
+    Corrections are learned from forecasts of a model trained on less data, so they can fit the
+    next model badly. Here the trees are also judged on their own scores, without any correction.
+    The second number per method uses the answers to rescale it and is not a result: it compares
+    how well methods order cases, with scaling out of the way.
+    """
+    entries = registry.log.verify()
+    chosen = winners(entries, source)
+    alone = [
+        e
+        for e in source.runs(entries)
+        if e["stage"] == SEARCH_STAGE and e["config"]["method"]["model"] == MODEL_NAMES[0]
+    ]
+    trees = min(alone, key=lambda e: e["metrics"]["average"])["config"]["method"]
+    methods = {
+        "trees, corrected": Method(**trees),
+        "trees, as they are": Method("raw", model=MODEL_NAMES[0]),
+        **{family: chosen[family] for family in FAMILIES if family != "single"},
+    }
+    data = load_months(entries, parts, folder, last=max(CHOICE_MONTHS), source=source)
+    plan = _plan(
+        entries,
+        SCALING_STAGE,
+        "Stacking and our method still cost less than the trees when the trees keep their own "
+        f"scores, on both {source.unit}s 2 and 3. If not, the saving came from bad scaling.",
+        {"methods": {k: asdict(m) for k, m in methods.items()}, "capacity": CAPACITY},
+        source,
+    )
+    with registry.run(plan) as outcome, threadpool_limits(THREADS):
+        found: dict[str, Any] = {}
+        for name, method in methods.items():
+            rows: dict[str, dict[str, list[float]]] = {
+                k: {str(m): [] for m in CHOICE_MONTHS}
+                for k in ("cost_per_1000", "with_answers", "predicted_over_actual")
+            }
+            for months, m in product(data.values(), CHOICE_MONTHS):
+                past, now = months[: m - 1], months[m - 1]
+                p = chance_of_fraud(method, past, now)
+                scaled = replace(now, daunt=rescale_with_answers(p, now.labels))
+                rows["cost_per_1000"][str(m)].append(_cost(method, months, m, CAPACITY))
+                # "daunt" without disagreement decides from the score it is given.
+                actions = decide(Method("daunt"), past, scaled, CAPACITY)
+                rows["with_answers"][str(m)].append(
+                    float(1000 * case_costs(now.labels, actions).mean())
+                )
+                rows["predicted_over_actual"][str(m)].append(float(p.mean() / now.labels.mean()))
+            found[name] = rows
+            shown = {k: [round(float(np.mean(c)), 2) for c in v.values()] for k, v in rows.items()}
+            print(name, shown, flush=True)
+        raw = found["trees, as they are"]["cost_per_1000"]
+        held = [
+            f
+            for f in ("stacking", "ours")
+            if all(np.mean(found[f]["cost_per_1000"][m]) < np.mean(raw[m]) for m in raw)
+        ]
+        outcome.metrics = {"methods": found, "still_cheaper": held}
+        outcome.decision = "keep" if held else "reject"
+        outcome.finding = f"Still cheaper than uncorrected trees on both: {held or 'none'}."
+        print(outcome.finding, flush=True)
 
 
 def winners(entries: list[Entry], source: Dataset = BAF) -> dict[str, Method]:

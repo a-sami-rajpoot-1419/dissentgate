@@ -21,7 +21,7 @@ from dissentgate.policy import Action, Costs
 
 Floats = NDArray[np.float64]
 Ints = NDArray[np.int64]
-Kind = Literal["single", "average", "stacking", "daunt", "ours"]
+Kind = Literal["raw", "single", "average", "stacking", "daunt", "ours"]
 
 
 @dataclass(frozen=True)
@@ -37,7 +37,7 @@ class Month:
 @dataclass(frozen=True)
 class Method:
     kind: Kind
-    model: str = ""  # only for "single"
+    model: str = ""  # only for "raw" (the score as the model gives it) and "single" (corrected)
     # Weight of a month compared with the month after it. 1 treats all past months alike.
     memory: float = 1.0
     strictness: float = 1.0  # how strongly weights are pulled towards zero
@@ -69,6 +69,12 @@ def _fit(x: Floats, y: Ints, weights: Floats, now: Floats, strictness: float) ->
     return np.asarray(model.predict_proba(now)[:, 1], dtype=np.float64)
 
 
+def rescale_with_answers(p: Floats, y: Ints) -> Floats:
+    """The best possible scaling of a score, learned from the answers. Never a fair forecast."""
+    x = log_odds(p)[:, None]
+    return _fit(x, y, np.ones(len(y)), x, 1.0)
+
+
 def _situations(
     method: Method, past: Sequence[Month], before: Floats, simple: Floats, now: Month
 ) -> tuple[NDArray[np.bool_], NDArray[np.bool_]]:
@@ -96,6 +102,8 @@ def chance_of_fraud(method: Method, past: Sequence[Month], now: Month) -> Floats
         if now.daunt is None:
             raise ValueError("this month has no DAUNT score")
         return now.daunt
+    if method.kind == "raw":
+        return now.scores[:, MODEL_NAMES.index(method.model)]
     y = np.concatenate([m.labels for m in past])
     before, today = log_odds(np.concatenate([m.scores for m in past])), log_odds(now.scores)
     weights = _weights(past, method.memory)
