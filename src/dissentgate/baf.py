@@ -104,7 +104,9 @@ def download(target: Path) -> None:
     """Fetch the zip file. The caller must already have accepted the licence."""
     target.parent.mkdir(parents=True, exist_ok=True)
     partial = target.with_suffix(".partial")
-    with urllib.request.urlopen(URL, timeout=60) as reply, partial.open("wb") as out:
+    # URL is a fixed https address above, never input, so file:// cannot be reached.
+    # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
+    with urllib.request.urlopen(URL, timeout=60) as reply, partial.open("wb") as out:  # nosec B310
         shutil.copyfileobj(reply, out)
     partial.replace(target)
 
