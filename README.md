@@ -4,7 +4,7 @@ When several fraud models agree, act. When they disagree, ask a person.
 
 DissentGate is a research project about one question: **when fraud changes and the truth arrives late, can agreement between models be trusted to replace a human review?**
 
-> **Status: single models measured, no consensus method yet.** Three models are trained on the [first dataset](docs/data/baf.md), and the [results so far](docs/results/stage-2.md) come from development months only. The test months have not been read. Numbers from `synthetic-run` come from made-up data and only show that the pipeline runs.
+> **Status: combining models has not beaten the best single model yet.** On the [first dataset](docs/data/baf.md), boosted trees alone cost least, and choosing reviews by disagreement did worse than choosing them by expected cost. See the results for [single models](docs/results/stage-2.md) and [consensus](docs/results/stage-3.md). They come from development months only. Numbers from `synthetic-run` come from made-up data.
 
 ## Try it
 
@@ -42,10 +42,14 @@ uv run dissentgate baf-prepare --accept-licence
 uv run dissentgate baf-report
 ```
 
-Rebuild the results page from the experiment record:
+Rebuild the results pages from the experiment record:
 
 ```bash
 uv run dissentgate baf-models-report
+```
+
+```bash
+uv run dissentgate baf-consensus-report
 ```
 
 The website is in `web/`: run `npm ci`, then `npm run dev`.
@@ -71,6 +75,7 @@ The current rule is an equal average plus a disagreement check. It is a baseline
 | Append-only experiment record, with a limit on test looks | `src/dissentgate/recorder.py` |
 | Research data: download, checks, split | `src/dissentgate/baf.py` |
 | Stage 2 experiments and results page | `src/dissentgate/stage2.py`, `stage2_report.py` |
+| Consensus methods, stage 3 experiments and results page | `src/dissentgate/consensus.py`, `stage3.py`, `members.py` |
 | Splits that respect time, for made-up data | `src/dissentgate/splits.py` |
 | Models and safe model files | `src/dissentgate/models.py` |
 | Decision rule and costs | `src/dissentgate/policy.py` |

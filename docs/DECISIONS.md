@@ -4,6 +4,8 @@ Newest first. Entries are not rewritten; a changed decision gets a new entry.
 
 | Date | Decision | Reason | Decided by |
 |---|---|---|---|
+| 2026-12-23 | Stage 3 paused after two failed rounds, before using month 4. No method is frozen | Neither better weighting nor other kinds of model beat boosted trees alone on BAF. The measured limit suggests the data leaves too little room. See [stage 3 results](results/stage-3.md) | Agent; next step is the owner's |
+| 2026-12-23 | Reviews are chosen by expected cost, not by disagreement, unless later data shows otherwise | Disagreement was worse in all 25 like-for-like comparisons on BAF | Agent, under the scope |
 | 2026-12-23 | Stage 3 uses rolling months: for each month from 1 to 4 the models train on earlier months only. Methods are chosen on months 2 and 3 and confirmed on month 4 once. Split name `baf-rolling-months-1-to-4` | Gives several periods to compare, as the scope asks, and keeps one clean check. Month 3 also chose the base model settings, which affects every method alike | Agent, under the scope |
 | 2026-12-23 | DAUNT is rebuilt from the paper with our three models instead of its five, and without class weighting. Both its review rules are tested | Compares ways of combining, not base models. Its code was not downloaded; two details that did not display in the paper do not affect which cases are reviewed | Agent, under the scope |
 | 2026-12-23 | "Situations" are found from where the shared weights were wrong, not from the average error | A test showed that average error misses a model that reads a group backwards | Agent, under the scope |

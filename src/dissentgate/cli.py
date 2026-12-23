@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-from dissentgate import baf, members, rolling, stage2, stage2_report, stage3
+from dissentgate import baf, members, rolling, stage2, stage2_report, stage3, stage3_report
 from dissentgate.baf_report import write_report
 from dissentgate.models import TrainingConfig
 from dissentgate.pipeline import run_synthetic
@@ -26,10 +26,13 @@ def _baf(options: argparse.Namespace) -> int:
         options.output.write_text(write_report(parts, baf.month_sizes(PREPARED), baf.BASE))
         print(f"Wrote {options.output}")
         return 0
-    if options.command == "baf-models-report":
-        page = Path("docs/results/stage-2.md")
+    if options.command in ("baf-models-report", "baf-consensus-report"):
+        page, write = {
+            "baf-models-report": (Path("docs/results/stage-2.md"), stage2_report.write_report),
+            "baf-consensus-report": (Path("docs/results/stage-3.md"), stage3_report.write_report),
+        }[options.command]
         page.parent.mkdir(parents=True, exist_ok=True)
-        page.write_text(stage2_report.write_report(Registry(REGISTRY, Path.cwd()).log.verify()))
+        page.write_text(write(Registry(REGISTRY, Path.cwd()).log.verify()))
         print(f"Wrote {page}")
         return 0
     if options.command == "baf-scores":
@@ -92,6 +95,7 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser("baf-combine", help="compare ways of combining, on months 2 and 3")
     commands.add_parser("baf-ceiling", help="most that weighting the models could ever save")
     commands.add_parser("baf-members", help="test whether other kinds of model add something")
+    commands.add_parser("baf-consensus-report", help="write the stage 3 results from the record")
     commands.add_parser("baf-confirm", help="judge the chosen settings on month 4, once")
     options = parser.parse_args(arguments)
 
