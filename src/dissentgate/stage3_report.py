@@ -120,8 +120,8 @@ def write_report(entries: list[Entry]) -> str:
             f"- **Boosted trees alone were cheapest:** {trees:.1f}, against "
             f"{best['stacking']['average']:.1f} for stacking and {best['daunt']['average']:.1f} "
             "for the better DAUNT rule.",
-            f"- **Better weighting is unlikely to be enough here.** Even when the weights we "
-            f"tried could see the answers, the most they saved was {most:.1f}%, and our goal is 5%.",
+            "- **Better weighting is unlikely to be enough here.** Even when the weights we tried "
+            f"could see the answers, the most they saved was {most:.1f}%, and our goal is 5%.",
             f"- **The models are too alike.** They rank fraud cases almost the same way "
             f"(correlation {low:.2f} to {high:.2f}).",
             f"- **Disagreement chose reviews worse than expected cost did,** in {worse} of "
