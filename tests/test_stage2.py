@@ -16,10 +16,8 @@ from dissentgate.recorder import Registry
 SMALL = replace(stage2.BASE, trees=25, epochs=2, threads=2)
 
 
-@pytest.fixture(scope="module")
-def parts() -> dict[str, pa.Table]:
+def make_parts(rows: int) -> dict[str, pa.Table]:
     rng = np.random.default_rng(0)
-    rows = 5000
     columns = {name: rng.normal(size=rows).round(3) for name in baf.NUMBERS}
     columns["customer_age"] = rng.integers(1, 9, rows) * 10.0
     columns.update({name: rng.choice(["A", "B"], rows) for name in baf.CATEGORIES})
@@ -31,6 +29,11 @@ def parts() -> dict[str, pa.Table]:
         name: table.filter(pa.array(np.isin(columns[baf.TIME], baf.SPLIT[name])))
         for name in baf.DEVELOPMENT
     }
+
+
+@pytest.fixture(scope="module")
+def parts() -> dict[str, pa.Table]:
+    return make_parts(5000)
 
 
 def test_sensitive_columns_are_left_out_unless_asked_for(parts: dict[str, pa.Table]) -> None:

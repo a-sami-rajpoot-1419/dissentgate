@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-from dissentgate import baf, stage2, stage2_report
+from dissentgate import baf, rolling, stage2, stage2_report
 from dissentgate.baf_report import write_report
 from dissentgate.models import TrainingConfig
 from dissentgate.pipeline import run_synthetic
@@ -16,6 +16,7 @@ from dissentgate.recorder import AppendOnlyLog, RecordError, Registry, check_ext
 RAW = Path("data/raw/baf/Base.zip")
 PREPARED = Path("data/prepared/baf-base.parquet")
 REGISTRY = Path("experiments/registry.jsonl")
+SCORES = Path("artifacts/stage3")
 
 
 def _baf(options: argparse.Namespace) -> int:
@@ -30,6 +31,11 @@ def _baf(options: argparse.Namespace) -> int:
         page.parent.mkdir(parents=True, exist_ok=True)
         page.write_text(stage2_report.write_report(Registry(REGISTRY, Path.cwd()).log.verify()))
         print(f"Wrote {page}")
+        return 0
+    if options.command == "baf-scores":
+        registry = Registry(REGISTRY, Path.cwd())
+        tuned = stage2.tuned_config(registry.log.verify())
+        rolling.make_all(registry, baf.load_development(PREPARED), tuned, SCORES)
         return 0
     if options.command in ("baf-tune", "baf-train"):
         registry, parts = Registry(REGISTRY, Path.cwd()), baf.load_development(PREPARED)
@@ -67,6 +73,7 @@ def main(arguments: list[str] | None = None) -> int:
     train = commands.add_parser("baf-train", help="train and record one version of the models")
     train.add_argument("version", choices=list(stage2.VARIANTS))
     commands.add_parser("baf-models-report", help="write the stage 2 results from the record")
+    commands.add_parser("baf-scores", help="make the month by month base scores for stage 3")
     options = parser.parse_args(arguments)
 
     if options.command == "check-record":
