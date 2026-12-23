@@ -214,6 +214,6 @@ Real payments or customer data; use as a real fraud system; language models; sma
 | 2 | Cost units and the 5% capacity and improvement values | As proposed above | Stage 1 |
 | 3 | Name | **Decided:** DissentGate. See [DECISIONS.md](DECISIONS.md) | Done |
 | 4 | Licences | Apache-2.0 for code, CC BY 4.0 for the report | Stage 0 |
-| 5 | Hosting and database | Vercel for the site, a new Supabase project for Postgres and sign-in, backend host chosen later | Stage 6 |
+| 5 | Hosting and database | Vercel for the site, a new Supabase project for Postgres and sign-in, Render proposed for the backend | Stage 6 |
 | 6 | Author name for citation | Asked before release | Stage 7 |
 | 7 | Legal pages: operator name, country, contact address | Pages stay marked as drafts and the site is not launched | Stage 6 |

@@ -26,6 +26,7 @@ Newest first. Entries are not rewritten; a changed decision gets a new entry.
 | 2026-12-23 | Success includes useful negative findings; the main goal is a consensus method that works on an unseen dataset | Keeps the work honest and valuable either way | Owner |
 | 2026-12-23 | A failure leads to diagnosis and a fix, not to abandoning the project | Owner's instruction | Owner |
 | 2026-12-23 | Version 1 includes a frontend, a backend and stored data | Owner's instruction; replaces the "no database" idea in the research page | Owner |
+| 2026-12-23 | The owner creates a new Supabase project named `dissentgate`. Render's free plan is the proposed backend host, to be confirmed in stage 6 | Free, and runs Docker. Hugging Face now needs a paid plan to create Docker Spaces. A free Render service sleeps after 15 minutes without traffic | Owner (database), proposed (host) |
 
 ## Name check, 23 December 2026
 
