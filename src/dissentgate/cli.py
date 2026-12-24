@@ -10,9 +10,12 @@ from pathlib import Path
 from dissentgate import (
     baf,
     baf_report,
+    bottleneck,
     cards,
     cards_report,
     cards_results,
+    health,
+    health_results,
     last_round,
     last_round_results,
     members,
@@ -110,6 +113,20 @@ def _research(options: argparse.Namespace) -> int:
         last_round.make_unseen(
             registry, parts, stage2.tuned_config(entries, source=source), folder, source
         )
+    elif step in ("health-fits", "health-rounds", "health-limit", "health-saved"):
+        tuned = stage2.tuned_config(entries, source=source)
+        if step == "health-fits":
+            health.fits(registry, parts, tuned, folder, source)
+        elif step == "health-rounds":
+            health.rounds(registry, parts, tuned, source)
+        elif step == "health-limit":
+            health.input_limit(registry, parts, tuned, folder, source)
+        else:
+            health.saved_scores(registry, parts, folder, tuned)
+    elif step == "repair":
+        bottleneck.repair(registry, parts, stage2.tuned_config(entries, source=source), folder)
+    elif step in ("cost-split", "cost-split-repaired"):
+        bottleneck.cost_split(registry, parts, folder, source, step.endswith("repaired"))
     elif step == "last-combine":
         last_round.search(registry, parts, folder, source)
     elif step == "members":
@@ -151,6 +168,17 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser("baf-members", help="test whether other kinds of model add something")
     commands.add_parser("baf-consensus-report", help="write the stage 3 results from the record")
     commands.add_parser("baf-confirm", help="judge the chosen settings on month 4, once")
+    for data in ("baf", "cards"):
+        commands.add_parser(f"{data}-health-fits", help="overfitting, and whether more rows help")
+        commands.add_parser(f"{data}-health-rounds", help="trees on seen and later rows by size")
+        commands.add_parser(f"{data}-health-limit", help="effect of capping extreme inputs")
+        commands.add_parser(
+            f"{data}-cost-split", help="how much cost the models and consensus cause"
+        )
+    commands.add_parser("cards-repair", help="score again with capped inputs")
+    commands.add_parser("cards-cost-split-repaired", help="the same split with repaired models")
+    commands.add_parser("health-report", help="write the health check from the record")
+    commands.add_parser("cards-health-saved", help="error per day and per kind of payment")
     for step, what in {
         "prepare": "check and convert the card payment data",
         "report": "write the card data report",
@@ -182,6 +210,10 @@ def main(arguments: list[str] | None = None) -> int:
             return 1
         print(f"{options.path}: {len(entries)} entries, unaltered")
         return 0
+
+    if options.command == "health-report":
+        entries = AppendOnlyLog(REGISTRY).verify()
+        return _write(Path("docs/results/health-check.md"), health_results.write_report(entries))
 
     if options.command.startswith(("baf-", "cards-")):
         try:

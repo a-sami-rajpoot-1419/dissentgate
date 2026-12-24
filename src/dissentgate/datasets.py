@@ -16,6 +16,9 @@ Floats = NDArray[np.float64]
 
 
 class FittedEncoder(Protocol):
+    @property
+    def names(self) -> list[str]: ...
+
     def transform(self, table: pa.Table) -> Floats: ...
 
 
