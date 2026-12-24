@@ -63,6 +63,8 @@ class TrainingConfig:
     net_alpha: float = 1e-4
     net_rate: float = 1e-3
     net_batch: int = 200
+    # Largest size of a rescaled input for the logistic regression and the network. 0 means none.
+    input_limit: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -76,7 +78,8 @@ class ModelBundle:
 
     def _prepare(self, x: Floats) -> Floats:
         a = self.arrays
-        return Preparation(a["fill"], a["mean"], a["scale"]).apply(x)
+        limit = float(a["limit"][0]) if "limit" in a else 0.0  # older files have no limit
+        return Preparation(a["fill"], a["mean"], a["scale"], limit).apply(x)
 
     def raw_scores(self, name: str, x: Floats) -> Floats:
         a = self.arrays
@@ -200,18 +203,23 @@ class Preparation:
     fill: Floats
     mean: Floats
     scale: Floats
+    limit: float = 0.0
 
     @classmethod
-    def fit(cls, x: Floats) -> Preparation:
+    def fit(cls, x: Floats, limit: float = 0.0) -> Preparation:
         fill = np.nanmedian(x, axis=0)
         filled = np.where(np.isnan(x), fill, x)
         scale = filled.std(axis=0)
-        scale[scale == 0] = 1.0
-        return cls(fill, filled.mean(axis=0), scale)
+        # A column that never changes can come out at 1e-16 instead of 0 because of rounding.
+        scale[scale < 1e-9] = 1.0
+        return cls(fill, filled.mean(axis=0), scale, limit)
 
     def apply(self, x: Floats) -> Floats:
         filled = np.where(np.isnan(x), self.fill, x)
-        return np.asarray((filled - self.mean) / self.scale, dtype=np.float64)
+        rescaled = (filled - self.mean) / self.scale
+        if self.limit:
+            rescaled = np.clip(rescaled, -self.limit, self.limit)
+        return np.asarray(rescaled, dtype=np.float64)
 
 
 def fit_trees(x: Floats, y: Ints, config: TrainingConfig) -> HistGradientBoostingClassifier:
@@ -251,7 +259,7 @@ def net_epochs(prepared: Floats, y: Ints, config: TrainingConfig) -> Iterator[ML
 
 def fit_models(x: Floats, y: Ints, config: TrainingConfig) -> Arrays:
     """Fit all three models. `x` must hold training rows only; every statistic comes from it."""
-    preparation = Preparation.fit(x)
+    preparation = Preparation.fit(x, config.input_limit)
     prepared = preparation.apply(x)
     linear = fit_linear(prepared, y, config)
     *_, net = net_epochs(prepared, y, config)
@@ -260,6 +268,7 @@ def fit_models(x: Floats, y: Ints, config: TrainingConfig) -> Arrays:
         "fill": preparation.fill,
         "mean": preparation.mean,
         "scale": preparation.scale,
+        "limit": np.array([preparation.limit]),
         "linear_w": linear.coef_[0],
         "linear_b": linear.intercept_,
         "net_w1": net.coefs_[0].astype(np.float64),
