@@ -13,6 +13,7 @@ from dissentgate import (
     cards,
     cards_report,
     cards_results,
+    last_round,
     members,
     rolling,
     stage2,
@@ -100,6 +101,12 @@ def _research(options: argparse.Namespace) -> int:
         # On cards, period 4 is scored only once a method has earned its confirmation.
         months = {"last-scores": (4,), "scores": (1, 2, 3) if data == "cards" else None}[step]
         rolling.make_all(registry, parts, tuned, folder, source, months)
+    elif step == "unseen-scores":
+        last_round.make_unseen(
+            registry, parts, stage2.tuned_config(entries, source=source), folder, source
+        )
+    elif step == "last-combine":
+        last_round.search(registry, parts, folder, source)
     elif step == "members":
         last = max(stage3.CHOICE_MONTHS)
         scores = stage3.load_months(entries, parts, folder, last, source)
@@ -151,6 +158,8 @@ def main(arguments: list[str] | None = None) -> int:
         "scaling": "check that a saving is not only a badly scaled baseline",
         "members": "test whether other kinds of model add something",
         "consensus-report": "write the card results from the record",
+        "unseen-scores": "score training rows with models that had not seen them",
+        "last-combine": "compare every method again, corrected with those scores",
         "confirm": "judge the chosen settings on period 4, once",
     }.items():
         commands.add_parser(f"cards-{step}", help=what)

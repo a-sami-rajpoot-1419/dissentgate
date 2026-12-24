@@ -12,10 +12,12 @@ import numpy as np
 import pyarrow as pa
 import pytest
 
-from dissentgate import cards, members, rolling, stage2, stage3
+from dissentgate import cards, last_round, members, rolling, stage2, stage3
 from dissentgate.baf import DataError
 from dissentgate.cards_report import card_ids, write_report
+from dissentgate.consensus import Method
 from dissentgate.datasets import BAF, CARDS
+from dissentgate.models import MODEL_NAMES
 from dissentgate.recorder import RecordError, Registry, TestLooks
 from test_stage2 import SMALL
 
@@ -227,6 +229,30 @@ def test_every_step_runs_on_cards_and_ignores_the_other_dataset(
     entries = registry.log.verify()
     with pytest.raises(RuntimeError, match="found 0"):
         stage3.winners(entries, BAF)
+    monkeypatch.undo()
+    monkeypatch.setattr(stage3, "SEEDS", range(1))
+    last_round.make_unseen(registry, parts, tuned, tmp_path)
+    monkeypatch.setattr(
+        last_round,
+        "candidates",
+        lambda *a: (
+            [Method("raw", model=MODEL_NAMES[0])] if a[0] == "raw" else stage3.candidates(*a)[:1]
+        ),
+    )
+    last_round.search(registry, parts, tmp_path)
+    assert set(last_round.best_costs(registry.log.verify())) == {*last_round.FAMILIES, "trees"}
+    past, now = last_round.load_unseen(registry.log.verify(), parts, tmp_path)[0, 3]
+    assert [len(m.labels) for m in past] == [
+        len(rolling.by_month(parts, CARDS)[k]) for k in range(3)
+    ]
+    forecast = stage3.load_months(entries, parts, tmp_path, 2, CARDS)[0][1]
+    assert not np.array_equal(past[2].scores, forecast.scores)
+    assert len(now.labels) == len(rolling.by_month(parts, CARDS)[3])
+    monkeypatch.setattr(stage3, "candidates", lambda *a: full(*a)[-1:])
+    monkeypatch.setattr(stage3, "RESAMPLES", 5)
+    monkeypatch.setattr(stage3, "SHARES", (0.5,))
+    monkeypatch.setattr(members, "SEEDS", range(1))
+    monkeypatch.setattr(members, "CANDIDATES", {"extra trees": "Quick."})
     scores = stage3.load_months(entries, parts, tmp_path, 3, CARDS)
     members.try_members(registry, parts, scores, tuned, CARDS)
     stage3.confirm(registry, parts, tmp_path, CARDS)

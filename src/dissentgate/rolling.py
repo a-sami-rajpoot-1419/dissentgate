@@ -44,6 +44,15 @@ def base_scores(train: Floats, y: Ints, later: Floats, config: TrainingConfig) -
     return np.column_stack([bundle.raw_scores(name, later) for name in MODEL_NAMES])
 
 
+def unseen_scores(train: Floats, y: Ints, config: TrainingConfig) -> Floats:
+    """Scores for the training rows, each from models that had not seen that row."""
+    unseen = np.empty((len(y), len(MODEL_NAMES)))
+    folds = StratifiedKFold(FOLDS, shuffle=True, random_state=config.seed)
+    for inside, outside in folds.split(train, y):
+        unseen[outside] = base_scores(train[inside], y[inside], train[outside], config)
+    return unseen
+
+
 def daunt_score(
     train: Floats, y: Ints, scores: Floats, config: TrainingConfig
 ) -> tuple[Floats, list[float]]:
@@ -52,11 +61,7 @@ def daunt_score(
     A logistic regression learns from scores that each model gave to training rows it had not
     seen. Folds are random, as in the paper, so it does not respect time inside the training data.
     """
-    unseen = np.empty((len(y), len(MODEL_NAMES)))
-    folds = StratifiedKFold(FOLDS, shuffle=True, random_state=config.seed)
-    for inside, outside in folds.split(train, y):
-        unseen[outside] = base_scores(train[inside], y[inside], train[outside], config)
-    combined = LogisticRegression().fit(unseen, y)
+    combined = LogisticRegression().fit(unseen_scores(train, y, config), y)
     return combined.predict_proba(scores)[:, 1], [*combined.coef_[0].tolist()]
 
 
