@@ -15,6 +15,7 @@ from dissentgate import (
     cards_report,
     cards_results,
     health,
+    health_results,
     last_round,
     last_round_results,
     members,
@@ -176,6 +177,7 @@ def main(arguments: list[str] | None = None) -> int:
         )
     commands.add_parser("cards-repair", help="score again with capped inputs")
     commands.add_parser("cards-cost-split-repaired", help="the same split with repaired models")
+    commands.add_parser("health-report", help="write the health check from the record")
     commands.add_parser("cards-health-saved", help="error per day and per kind of payment")
     for step, what in {
         "prepare": "check and convert the card payment data",
@@ -208,6 +210,10 @@ def main(arguments: list[str] | None = None) -> int:
             return 1
         print(f"{options.path}: {len(entries)} entries, unaltered")
         return 0
+
+    if options.command == "health-report":
+        entries = AppendOnlyLog(REGISTRY).verify()
+        return _write(Path("docs/results/health-check.md"), health_results.write_report(entries))
 
     if options.command.startswith(("baf-", "cards-")):
         try:

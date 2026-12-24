@@ -45,6 +45,9 @@ REPAIR_STAGE, SPLIT_STAGE = "health-repaired-scores", "health-cost-split"
 PERIODS = stage3.CHOICE_MONTHS
 CONSENSUS = ("average", "stacking", "daunt", "ours")
 LEARNED = ("stacking", "ours")  # the rules whose weights can be learned again
+# Every form of the trees that a consensus must beat to count as helped.
+PLAIN, STRONGEST, ALONE = "trees as they are", "strongest trees", "trees without helpers"
+TREES = (PLAIN, MODEL_NAMES[0], STRONGEST, ALONE)
 FOLDS = 5
 # Sending 5% of cases to a person costs this much per 1,000 even if every decision is right.
 FLOOR = 1000 * stage3.CAPACITY * Costs().review
@@ -201,8 +204,14 @@ def cost_split(
         methods = stage3.winners(entries, source)
         months = stage3.load_months(entries, parts, folder, last=max(PERIODS), source=source)
         data = {(s, p): (m[: p - 1], m[p - 1]) for s, m in months.items() for p in PERIODS}
+    # The corrected trees that cost least in the recorded search. They may let the other models
+    # choose part of the reviews, so they are also judged without that help.
+    strongest = methods["trees" if source.name == CARDS.name else "single"]
+    if strongest.model != MODEL_NAMES[0]:
+        raise RuntimeError("the strongest single model is not the trees")
     methods = {k: methods[k] for k in CONSENSUS}
-    methods |= {"trees as they are": Method("raw", model=MODEL_NAMES[0])}
+    methods |= {PLAIN: Method("raw", model=MODEL_NAMES[0]), STRONGEST: strongest}
+    methods |= {ALONE: replace(strongest, disagreement=0.0)}
     methods |= {m: Method("single", model=m) for m in MODEL_NAMES}
     groups = _groups(parts, source)
     plan = stage3._plan(
@@ -217,6 +226,12 @@ def cost_split(
         },
         source,
     )
+    earlier = [
+        e["run_id"]
+        for e in source.runs(entries)
+        if e["stage"] == SPLIT_STAGE and e["config"]["repaired"] == repaired
+    ]
+    plan = replace(plan, corrects=earlier[-1] if earlier else None)
     with registry.run(plan) as outcome, threadpool_limits(stage3.THREADS):
         costs: dict[str, dict[str, list[float]]] = {}
         reach: dict[str, dict[str, list[float]]] = {}
@@ -251,7 +266,7 @@ def cost_split(
                         **{
                             k: loss_prevented(now.labels, a, inside)
                             for k, a in taken.items()
-                            if k in ("ours", "trees as they are")
+                            if k in ("ours", PLAIN)
                         },
                     }
                 )

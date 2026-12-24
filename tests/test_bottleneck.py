@@ -112,3 +112,9 @@ def test_every_step_runs_and_repaired_scores_keep_the_trees(
     recorded = last_round.best_costs(registry.log.verify())["ours"]["metrics"]["cost_per_1000"]
     split = next(e for e in registry.log.verify() if e["stage"] == bottleneck.SPLIT_STAGE)
     assert split["metrics"]["cost_per_1000"]["ours"] == recorded
+    assert (
+        split["metrics"]["cost_per_1000"][bottleneck.STRONGEST]
+        == (last_round.best_costs(registry.log.verify())["trees"]["metrics"]["cost_per_1000"])
+    )
+    bottleneck.cost_split(registry, parts, tmp_path)
+    assert registry.log.verify()[-1]["corrects"] == split["run_id"]
