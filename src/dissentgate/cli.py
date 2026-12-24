@@ -11,6 +11,7 @@ from dissentgate import (
     baf,
     baf_report,
     bottleneck,
+    card_memory,
     cards,
     cards_report,
     cards_results,
@@ -127,6 +128,13 @@ def _research(options: argparse.Namespace) -> int:
         bottleneck.repair(registry, parts, stage2.tuned_config(entries, source=source), folder)
     elif step in ("cost-split", "cost-split-repaired"):
         bottleneck.cost_split(registry, parts, folder, source, step.endswith("repaired"))
+    elif step == "cause":
+        card_memory.cause(registry, parts, stage2.tuned_config(entries, source=source), folder)
+    elif step == "memory":
+        tuned = stage2.tuned_config(entries, source=source)
+        card_memory.memory_scores(registry, parts, tuned, folder)
+    elif step == "memory-cost":
+        card_memory.costs(registry, parts, folder)
     elif step == "last-combine":
         last_round.search(registry, parts, folder, source)
     elif step == "members":
@@ -195,6 +203,9 @@ def main(arguments: list[str] | None = None) -> int:
         "last-combine": "compare every method again, corrected with those scores",
         "last-report": "write the results of the last round from the record",
         "confirm": "judge the chosen settings on period 4, once",
+        "cause": "test whether the trees recognise cards, with whole cards kept out",
+        "memory": "train the trees on clean facts and on a memory of each card",
+        "memory-cost": "what clean facts and card memory cost against the best trees",
     }.items():
         commands.add_parser(f"cards-{step}", help=what)
     options = parser.parse_args(arguments)
