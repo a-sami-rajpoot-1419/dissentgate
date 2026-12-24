@@ -10,6 +10,7 @@ from pathlib import Path
 from dissentgate import (
     baf,
     baf_report,
+    bottleneck,
     cards,
     cards_report,
     cards_results,
@@ -121,6 +122,10 @@ def _research(options: argparse.Namespace) -> int:
             health.input_limit(registry, parts, tuned, folder, source)
         else:
             health.saved_scores(registry, parts, folder, tuned)
+    elif step == "repair":
+        bottleneck.repair(registry, parts, stage2.tuned_config(entries, source=source), folder)
+    elif step in ("cost-split", "cost-split-repaired"):
+        bottleneck.cost_split(registry, parts, folder, source, step.endswith("repaired"))
     elif step == "last-combine":
         last_round.search(registry, parts, folder, source)
     elif step == "members":
@@ -166,6 +171,11 @@ def main(arguments: list[str] | None = None) -> int:
         commands.add_parser(f"{data}-health-fits", help="overfitting, and whether more rows help")
         commands.add_parser(f"{data}-health-rounds", help="trees on seen and later rows by size")
         commands.add_parser(f"{data}-health-limit", help="effect of capping extreme inputs")
+        commands.add_parser(
+            f"{data}-cost-split", help="how much cost the models and consensus cause"
+        )
+    commands.add_parser("cards-repair", help="score again with capped inputs")
+    commands.add_parser("cards-cost-split-repaired", help="the same split with repaired models")
     commands.add_parser("cards-health-saved", help="error per day and per kind of payment")
     for step, what in {
         "prepare": "check and convert the card payment data",
