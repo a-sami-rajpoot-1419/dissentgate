@@ -4,7 +4,7 @@ When several fraud models agree, act. When they disagree, ask a person.
 
 DissentGate is a research project about one question: **when fraud changes and the truth arrives late, can agreement between models be trusted to replace a human review?**
 
-> **Status: combining models has not beaten boosted trees, and the search for a better combination has ended.** On the [first dataset](docs/data/baf.md), boosted trees alone cost least, and choosing reviews by disagreement did worse than choosing them by expected cost. See the results for [single models](docs/results/stage-2.md) and [consensus](docs/results/stage-3.md). On [real card payments](docs/results/stage-3-cards.md), stacking and our method looked 15.6% and 19.4% cheaper at first, until we found that our own correction step had weakened the trees. Against the trees' own scores, neither stacking nor our method was cheaper on both periods. A [last round](docs/results/stage-3-last-round.md) with a fair correction for every method ended the same way: our method won one period and lost the other. All of this comes from development periods only. Numbers from `synthetic-run` come from made-up data.
+> **Status: combining models has not beaten boosted trees, and the search for a better combination has ended.** On the [first dataset](docs/data/baf.md), boosted trees alone cost least, and choosing reviews by disagreement did worse than choosing them by expected cost. See the results for [single models](docs/results/stage-2.md) and [consensus](docs/results/stage-3.md). On [real card payments](docs/results/stage-3-cards.md), stacking and our method looked 15.6% and 19.4% cheaper at first, until we found that our own correction step had weakened the trees. Against the trees' own scores, neither stacking nor our method was cheaper on both periods. A [last round](docs/results/stage-3-last-round.md) with a fair correction for every method ended the same way: our method won one period and lost the other. A [health check](docs/results/health-check.md) then found that most of the cost that could be avoided lies with the models, not with the way they are combined. All of this comes from development periods only. Numbers from `synthetic-run` come from made-up data.
 
 ## Try it
 
@@ -82,6 +82,7 @@ The current rule is an equal average plus a disagreement check. It is a baseline
 | Research data: checks, split, encoding | `src/dissentgate/baf.py`, `cards.py`, `datasets.py` |
 | Stage 2 experiments and results page | `src/dissentgate/stage2.py`, `stage2_report.py` |
 | Consensus methods, stage 3 experiments and results page | `src/dissentgate/consensus.py`, `stage3.py`, `members.py`, `last_round.py` |
+| Health check: overfitting, need for data, models against consensus | `src/dissentgate/health.py`, `bottleneck.py`, `health_results.py` |
 | Splits that respect time, for made-up data | `src/dissentgate/splits.py` |
 | Models and safe model files | `src/dissentgate/models.py` |
 | Decision rule and costs | `src/dissentgate/policy.py` |

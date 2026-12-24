@@ -129,6 +129,14 @@ def helped(costs: dict[str, Values]) -> list[str]:
     ]
 
 
+def margin(costs: dict[str, Values], method: str, period: str) -> str:
+    """Percent cheaper than the strongest trees, and in how many seeds."""
+    a, b = costs[method][period], costs[bottleneck.STRONGEST][period]
+    cheaper = sum(x < y for x, y in zip(a, b, strict=True))
+    saving = 100 * (1 - np.mean(a) / np.mean(b))
+    return f"{saving:+.2f}% on period {period} ({cheaper} of {len(a)} seeds)"
+
+
 def fate(run: Entry, method: str) -> dict[str, float]:
     rows = [f for f in run["metrics"]["fates"] if f["method"] == method]
     return {title: float(np.mean([r[k] for r in rows])) for title, k in FATES.items()}
@@ -179,10 +187,15 @@ def write_report(recorded: list[Entry]) -> str:
         verdict = f"**The {guilty}, on both datasets.**"
     else:
         verdict = "**It depends on the data.**"
-    won = helped(splits["Card payments, network repaired"]["metrics"]["cost_per_1000"])
+    repaired = splits["Card payments, network repaired"]["metrics"]["cost_per_1000"]
+    won = helped(repaired)
     retest = (
         f"With the network repaired, {' and '.join(NAMES[w] for w in won)} cost less than the "
-        "trees on both periods. That is a reason for a new round, not a confirmed result."
+        "trees on both periods, which meets the rule. Saving against the strongest trees: "
+        + "; ".join(
+            f"{NAMES[w]} {' and '.join(margin(repaired, w, p) for p in repaired[w])}" for w in won
+        )
+        + ". That is a reason for a new round, not a confirmed result."
         if won
         else "With the network repaired, neither stacking nor our method cost less than the trees "
         "on both periods."
@@ -314,7 +327,8 @@ def write_report(recorded: list[Entry]) -> str:
             "## Are the models overfitted?",
             "",
             "PR-AUC of the trees: 1 is perfect. By the rule, overfitting is harmful if half as "
-            "many trees do at least as well on period 3.",
+            "many trees do at least as well on period 3. The change shows how much fewer trees "
+            "would gain.",
             "",
             *_table(
                 [
