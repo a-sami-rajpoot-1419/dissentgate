@@ -97,6 +97,7 @@ Rate limits, sign-in, the database, the review queue and the final website desig
 - [Scope and stages](docs/SCOPE.md)
 - [Experiment rules](experiments/README.md)
 - [Engineering and security rules](docs/ENGINEERING.md)
+- [Report a security problem](SECURITY.md)
 - [Decisions](docs/DECISIONS.md)
 - [Rules for contributors and AI agents](AGENTS.md)
 
