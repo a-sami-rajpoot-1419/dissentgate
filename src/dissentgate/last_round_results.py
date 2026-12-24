@@ -1,0 +1,208 @@
+"""Writes docs/results/stage-3-last-round.md from the record. It reads no data and fits nothing."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import numpy as np
+
+from dissentgate.datasets import CARDS
+from dissentgate.last_round import PERIODS, SCORES_STAGE, SEARCH_STAGE, best_costs, passed
+from dissentgate.models import MODEL_NAMES
+from dissentgate.recorder import publishable
+from dissentgate.stage3 import CONFIRM_STAGE, SEEDS
+from dissentgate.stage3_report import _table
+
+Entry = dict[str, Any]
+Costs = dict[str, list[float]]
+FAMILY_NAMES = {
+    "average": "Equal average",
+    "stacking": "Stacking",
+    "daunt": "DAUNT (our three models)",
+    "ours": "Our method",
+}
+
+
+def _costs(entry: Entry) -> Costs:
+    return dict(entry["metrics"]["cost_per_1000"])
+
+
+def _versus(costs: Costs, other: Costs, period: int) -> tuple[float, int]:
+    """Percent cheaper than the other, averaged over seeds, and how many seeds were cheaper."""
+    a, b = costs[str(period)], other[str(period)]
+    won = sum(x < y for x, y in zip(a, b, strict=True))
+    return float(100 * (1 - np.mean(a) / np.mean(b))), won
+
+
+def trees_by_cost(tries: list[Entry]) -> Entry:
+    """The best corrected trees that make no use of the other two models, not even for reviews."""
+    return min(
+        (
+            e
+            for e in tries
+            if e["config"]["family"] == "single"
+            and e["config"]["method"]["model"] == MODEL_NAMES[0]
+            and e["config"]["method"]["disagreement"] == 0
+        ),
+        key=lambda e: e["metrics"]["average"],
+    )
+
+
+def review_pairs(tries: list[Entry]) -> dict[str, list[tuple[Costs, Costs]]]:
+    """Per kind of score: a quarter of the review order by disagreement against none."""
+    found: dict[tuple[str, str], dict[float, Costs]] = {}
+    for e in tries:
+        method = dict(e["config"]["method"])
+        share = method.pop("disagreement")
+        name = method["model"] or e["config"]["family"]
+        found.setdefault((name, str(sorted(method.items()))), {})[share] = _costs(e)
+    pairs: dict[str, list[tuple[Costs, Costs]]] = {}
+    for (name, _), by_share in found.items():
+        if {0.0, 0.25} <= by_share.keys():
+            pairs.setdefault(name, []).append((by_share[0.25], by_share[0.0]))
+    return pairs
+
+
+def write_report(recorded: list[Entry]) -> str:
+    cards = CARDS.runs(recorded)
+    entries = [e for e in cards if e["stage"] in (SCORES_STAGE, SEARCH_STAGE)]
+    for entry in entries:
+        if reasons := publishable(entry):
+            raise RuntimeError(f"{entry['run_id']} cannot be published: {', '.join(reasons)}")
+    if any(e["stage"] == CONFIRM_STAGE for e in cards):
+        raise RuntimeError("period 4 was used; this page describes the time before that")
+    best = best_costs(entries)  # raises if the search is incomplete
+    held = passed({k: _costs(e) for k, e in best.items()})
+    scores = [e for e in entries if e["stage"] == SCORES_STAGE]
+    tries = [e for e in entries if e["stage"] == SEARCH_STAGE and e["status"] == "completed"]
+    trees, alone, ours = _costs(best["trees"]), trees_by_cost(tries), _costs(best["ours"])
+    share = best["trees"]["config"]["method"]["disagreement"]
+
+    if held:
+        winners = " and ".join(FAMILY_NAMES[f].lower() for f in held)
+        verdict = f"**The rule was met** by {winners}. Only the unused period 4 can confirm it."
+    else:
+        verdict = (
+            "**The rule was not met.** Neither stacking nor our method was cheaper than the "
+            "boosted trees on both periods. The search for a better combination ends here, and "
+            "period 4 stays unused."
+        )
+    trees_name = "Boosted trees, corrected" + (
+        f", {share:.0%} of the review order by disagreement" if share else ""
+    )
+    rows = [
+        ("Boosted trees, as they are", best["raw"]),
+        (trees_name, best["trees"]),
+        ("Boosted trees, corrected, no use of other models", alone),
+        *((name, best[family]) for family, name in FAMILY_NAMES.items()),
+    ]
+
+    def cell(entry: Entry, period: int) -> str:
+        if entry is best["trees"]:
+            return "–"
+        percent, won = _versus(_costs(entry), trees, period)
+        return f"{percent:+.1f}% ({won} of {len(SEEDS)})"
+
+    def span(pairs: list[tuple[Costs, Costs]], period: int) -> str:
+        values = [_versus(mixed, plain, period)[0] for mixed, plain in pairs]
+        return f"{min(values):+.1f}% to {max(values):+.1f}%"
+
+    strict = {p: _versus(ours, _costs(alone), p)[0] for p in PERIODS}
+    against = {p: _versus(ours, trees, p) for p in PERIODS}
+    titles = {
+        **{m: f"Corrected {m.replace('_', ' ')}" for m in MODEL_NAMES},
+        **FAMILY_NAMES,
+        "logistic": "Corrected logistic regression",
+    }
+    return "\n".join(
+        [
+            "# Stage 3, last round: a fair correction for every method",
+            "",
+            "Generated by `dissentgate cards-last-report` from `experiments/registry.jsonl`. "
+            "Do not edit by hand.",
+            "",
+            verdict,
+            "",
+            "**The rule, written before the runs:** stacking or our method must cost less than "
+            "the boosted trees with and without correction, on both periods 2 and 3, averaged "
+            f"over {len(SEEDS)} seeds.",
+            "",
+            "**What changed:** [round 3](stage-3-cards.md) learned corrections from forecasts of "
+            "earlier, weaker models, which harmed the trees. Now every correction and weight is "
+            "learned from training rows the models had not seen. The data, models, costs and "
+            "number of tries are the same.",
+            "",
+            "**Measure:** cost per 1,000 [card payments](../data/cards.md) with 5% reviewed. "
+            "Missed fraud 100, wrong block 10, review 2. **Simulated:** reviewers are always "
+            "right, and answers are known at the start of the next period.",
+            "",
+            "## Results",
+            "",
+            "Best setting of each method, chosen on these same periods, so all numbers are "
+            "slightly flattering. **Saving** is against the trees that cost least "
+            "on average, with the number of seeds that were cheaper.",
+            "",
+            *_table(
+                [
+                    "Method",
+                    *(f"Period {p}" for p in PERIODS),
+                    "Average",
+                    *(f"Saving, period {p}" for p in PERIODS),
+                ],
+                [
+                    [
+                        name,
+                        *(f"{np.mean(_costs(entry)[str(p)]):.1f}" for p in PERIODS),
+                        f"{entry['metrics']['average']:.1f}",
+                        *(cell(entry, p) for p in PERIODS),
+                    ]
+                    for name, entry in rows
+                ],
+            ),
+            "Our method against those trees: "
+            + ", ".join(
+                f"{v:+.1f}% on period {p} ({won} of {len(SEEDS)} seeds)"
+                for p, (v, won) in against.items()
+            )
+            + ". Against trees that make no use of the other models: "
+            + ", ".join(f"{v:+.1f}% on period {p}" for p, v in strict.items())
+            + ".",
+            "",
+            "## Unexpected: a little disagreement in choosing reviews",
+            "",
+            "The effect of letting disagreement between the models decide 25% of the review "
+            "order instead of none, with everything else the same. Plus means cheaper. The range "
+            "covers all settings, each averaged over seeds.",
+            "",
+            *_table(
+                ["Score used", "Comparisons", *(f"Period {p}" for p in PERIODS)],
+                [
+                    [titles[name], str(len(pairs)), *(span(pairs, p) for p in PERIODS)]
+                    for name, pairs in review_pairs(tries).items()
+                ],
+            ),
+            "We did not predict this, and no rule was written for it. On BAF, disagreement was "
+            "worse in all 25 comparisons, averaged over both months. So this is an idea to test, "
+            "not a finding. Reviewing by disagreement alone, as DAUNT also proposes, stayed far "
+            "more expensive.",
+            "",
+            "## Limits of these results",
+            "",
+            "- Periods 2 and 3 have been used in two rounds, and period 3 also chose the model "
+            "settings.",
+            "- Two periods are too few to say why our method won one and lost the other.",
+            "- DAUNT was rebuilt from its paper with our three models instead of its five. Its "
+            "own recipe already learns from unseen rows, so its numbers did not change.",
+            "- No period 4 or test result has been seen.",
+            "",
+            "## Runs behind these numbers",
+            "",
+            f"{len(entries)} recorded runs on {entries[0]['hardware']}.",
+            "",
+            f"- Scores for unseen training rows: `{scores[0]['run_id']}` to "
+            f"`{scores[-1]['run_id']}` ({len(scores)}). Each rebuilt the earlier DAUNT score.",
+            f"- Ways of combining: `{tries[0]['run_id']}` to `{tries[-1]['run_id']}` "
+            f"({len(tries)})",
+            "",
+        ]
+    )

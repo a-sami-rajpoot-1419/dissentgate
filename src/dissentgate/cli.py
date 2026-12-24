@@ -14,6 +14,7 @@ from dissentgate import (
     cards_report,
     cards_results,
     last_round,
+    last_round_results,
     members,
     rolling,
     stage2,
@@ -79,6 +80,10 @@ def _research(options: argparse.Namespace) -> int:
                 Path("docs/results/stage-3-cards.md"), cards_results.write_report(entries)
             )
         return _write(Path("docs/results/stage-3.md"), stage3_report.write_report(entries))
+
+    if step == "last-report":
+        page = Path("docs/results/stage-3-last-round.md")
+        return _write(page, last_round_results.write_report(entries))
 
     source: Dataset = {"baf": BAF, "cards": CARDS}[data]
     prepared, folder = PREPARED[data], SCORES[data]
@@ -160,6 +165,7 @@ def main(arguments: list[str] | None = None) -> int:
         "consensus-report": "write the card results from the record",
         "unseen-scores": "score training rows with models that had not seen them",
         "last-combine": "compare every method again, corrected with those scores",
+        "last-report": "write the results of the last round from the record",
         "confirm": "judge the chosen settings on period 4, once",
     }.items():
         commands.add_parser(f"cards-{step}", help=what)

@@ -39,7 +39,8 @@ def test_uncommitted_runs_and_a_used_period_4_are_refused(
     entries: list[dict[str, object]],
 ) -> None:
     changed = copy.deepcopy(entries)
-    changed[-1]["uncommitted_changes"] = True
+    [check] = [e for e in changed if e["stage"] == "3-scaling"]
+    check["uncommitted_changes"] = True
     with pytest.raises(RuntimeError, match="not committed"):
         write_report(changed)
     used = [*entries, {**entries[-1], "stage": "3-confirm"}]
