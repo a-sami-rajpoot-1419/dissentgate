@@ -137,7 +137,8 @@ def write_report(recorded: list[Entry]) -> str:
             "",
             "About two thirds of the training rows are used every time. **Card known** means that "
             "other payments of the card may be in the training rows. **Card kept out** means that "
-            "none are. PR-AUC and ROC AUC: 1 is perfect. Brackets show the lowest and highest seed.",
+            "none are. PR-AUC and ROC AUC: 1 is perfect. Brackets show the lowest and highest "
+            "seed.",
             "",
             *_table(
                 [
