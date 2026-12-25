@@ -27,6 +27,7 @@ from dissentgate import (
     stage3,
     stage3_report,
     witnesses,
+    witnesses_results,
 )
 from dissentgate.datasets import BAF, CARDS, Dataset
 from dissentgate.models import TrainingConfig
@@ -193,6 +194,7 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser("cards-cost-split-repaired", help="the same split with repaired models")
     commands.add_parser("health-report", help="write the health check from the record")
     commands.add_parser("memory-report", help="write the card memory results from the record")
+    commands.add_parser("witnesses-report", help="write the witness results from the record")
     commands.add_parser("cards-witnesses", help="train one model and three separate witnesses")
     commands.add_parser("cards-witnesses-compare", help="compare all ways of combining them")
     commands.add_parser("cards-health-saved", help="error per day and per kind of payment")
@@ -239,6 +241,10 @@ def main(arguments: list[str] | None = None) -> int:
         return _write(
             Path("docs/results/card-memory.md"), card_memory_results.write_report(entries)
         )
+
+    if options.command == "witnesses-report":
+        entries = AppendOnlyLog(REGISTRY).verify()
+        return _write(Path("docs/results/witnesses.md"), witnesses_results.write_report(entries))
 
     if options.command.startswith(("baf-", "cards-")):
         try:
