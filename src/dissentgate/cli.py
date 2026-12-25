@@ -16,6 +16,7 @@ from dissentgate import (
     cards,
     cards_report,
     cards_results,
+    first_frauds,
     health,
     health_results,
     last_round,
@@ -145,6 +146,10 @@ def _research(options: argparse.Namespace) -> int:
         witnesses.compare(registry, parts, folder)
     elif step == "witnesses-last":
         witness_gate.compare(registry, parts, folder)
+    elif step == "first-frauds":
+        tuned = stage2.tuned_config(entries, source=source)
+        first_frauds.make_scores(registry, parts, tuned, folder)
+        first_frauds.study(registry, parts, folder)
     elif step == "last-combine":
         last_round.search(registry, parts, folder, source)
     elif step == "members":
@@ -203,6 +208,7 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser(
         "cards-witnesses-last", help="the card witness speaks only on cards with confirmed fraud"
     )
+    commands.add_parser("cards-first-frauds", help="study why first frauds are missed")
     commands.add_parser("cards-health-saved", help="error per day and per kind of payment")
     for step, what in {
         "prepare": "check and convert the card payment data",
