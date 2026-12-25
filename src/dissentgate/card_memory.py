@@ -139,8 +139,10 @@ def fold_scores(x: Floats, y: Ints, fold: Ints, config: TrainingConfig) -> Float
     return scores
 
 
-def _trees(x: Floats, y: Ints, later: Floats, config: TrainingConfig) -> Floats:
-    model = fit_trees(x, y, config)
+def _trees(
+    x: Floats, y: Ints, later: Floats, config: TrainingConfig, weights: Floats | None = None
+) -> Floats:
+    model = fit_trees(x, y, config, weights)
     with threadpool_limits(config.threads):
         return np.asarray(model.predict_proba(later)[:, 1], dtype=np.float64)
 

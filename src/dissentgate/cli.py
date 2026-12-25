@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from dissentgate import (
+    attention,
     baf,
     baf_report,
     bottleneck,
@@ -151,6 +152,10 @@ def _research(options: argparse.Namespace) -> int:
         tuned = stage2.tuned_config(entries, source=source)
         first_frauds.make_scores(registry, parts, tuned, folder)
         first_frauds.study(registry, parts, folder)
+    elif step == "attention":
+        tuned = stage2.tuned_config(entries, source=source)
+        attention.make_scores(registry, parts, tuned, folder)
+        attention.compare(registry, parts, folder)
     elif step == "last-combine":
         last_round.search(registry, parts, folder, source)
     elif step == "members":
@@ -209,6 +214,9 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser("cards-witnesses-compare", help="compare all ways of combining them")
     commands.add_parser(
         "cards-witnesses-last", help="the card witness speaks only on cards with confirmed fraud"
+    )
+    commands.add_parser(
+        "cards-attention", help="reviewers with mistakes, and trees that attend to first frauds"
     )
     commands.add_parser("cards-first-frauds", help="study why first frauds are missed")
     commands.add_parser("cards-health-saved", help="error per day and per kind of payment")

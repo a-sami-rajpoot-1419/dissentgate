@@ -222,7 +222,9 @@ class Preparation:
         return np.asarray(rescaled, dtype=np.float64)
 
 
-def fit_trees(x: Floats, y: Ints, config: TrainingConfig) -> HistGradientBoostingClassifier:
+def fit_trees(
+    x: Floats, y: Ints, config: TrainingConfig, weights: Floats | None = None
+) -> HistGradientBoostingClassifier:
     trees = HistGradientBoostingClassifier(
         max_iter=config.trees,
         max_leaf_nodes=config.leaves,
@@ -233,7 +235,7 @@ def fit_trees(x: Floats, y: Ints, config: TrainingConfig) -> HistGradientBoostin
         random_state=config.seed,
     )
     with threadpool_limits(config.threads):
-        return trees.fit(x, y)
+        return trees.fit(x, y, sample_weight=weights)
 
 
 def fit_linear(prepared: Floats, y: Ints, config: TrainingConfig) -> LogisticRegression:
