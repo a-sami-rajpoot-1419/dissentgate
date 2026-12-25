@@ -19,7 +19,7 @@ from dissentgate.history import Floats, Ints, Marks, Payments, Small, minutes
 from dissentgate.ideas import KEEP, Case
 from dissentgate.recorder import Registry, RunPlan, file_hash
 
-FAIR_STAGE, CHECK_STAGE = "signal-fair-rival", "signal-check"
+FAIR_STAGE, WHY_STAGE, CHECK_STAGE = "signal-fair-rival", "signal-why-better", "signal-check"
 SEEDS = (0, 1, 2, 3, 4)
 SPLIT_SEED = 2026  # which people are in which half
 RATIO = 5  # honest payments flagged for each fraud caught
@@ -184,6 +184,49 @@ def fair_rival(registry: Registry, prepared: Path, folder: Path, given: Path) ->
         }
         outcome.finding = f"Our trees caught {np.mean(ours):.1%}, the published trees {rival:.1%}."
     print(outcome.metrics, outcome.finding, flush=True)
+
+
+WITHOUT = {  # groups of facts that the published models may not have, removed to find the reason
+    "all facts": (),
+    "no confirmed fraud": ("confirmed fraud",),
+    "no facts about the shop's other cards": history.SHOP,
+    "neither, so only the card's own payments": ("confirmed fraud", *history.SHOP),
+}
+SHUFFLED = "shuffled answers"
+
+
+def why_better(registry: Registry, prepared: Path, folder: Path) -> None:
+    """Our trees beat the published ones by far. Look for a leak before believing it."""
+    pay, held_out = history.load(prepared)
+    x, names = _facts(pay, prepared, folder)
+    judged = held_out & counted(pay)
+    now, y = pay.take(judged), pay.fraud[judged]
+    train = _sample(pay, "2014-01-01", "2017-12-01", 0)
+    for name in (*WITHOUT, SHUFFLED):
+        plan = _plan(
+            WHY_STAGE,
+            "The lead comes from facts the published models lack, and shuffled answers teach "
+            "nothing. If not, there may be a leak.",
+            prepared,
+            int(held_out.sum()),
+            {"arm": name, "left out": list(WITHOUT.get(name, ()))},
+        )
+        with registry.run(plan) as outcome:
+            keep = [i for i, n in enumerate(names) if n not in WITHOUT.get(name, ())]
+            used = np.flatnonzero(train | judged)
+            facts, told, asked = x[used][:, keep], train[used], judged[used]
+            answers = pay.fraud[used][told]
+            weight = np.where(answers == 1, 1.0, 1 / KEEP)
+            if name == SHUFFLED:
+                order = np.random.default_rng(0).permutation(len(answers))
+                answers, weight = answers[order], weight[order]
+            model = ideas.trees(facts[told], answers, weight, 0)
+            score = ideas.chance(model, facts[asked])
+            detail = _detail(now, [score], y)
+            outcome.metrics = {"caught": caught(score, y)[0], "detail": detail}
+            outcome.finding = f"{name}: {outcome.metrics['caught']:.1%} caught, without memory."
+        shown = {k: round(v, 3) for k, v in detail.items() if k in history.PATTERNS.values()}
+        print(outcome.finding, shown, flush=True)
 
 
 def _near(pay: Payments, wanted: Marks, back: int = 20) -> Marks:

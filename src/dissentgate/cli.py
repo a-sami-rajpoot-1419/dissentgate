@@ -193,6 +193,8 @@ def _history(options: argparse.Namespace) -> int:
         return _write(Path("docs/results/signal-check.md"), text)
     if step == "fair-rival":
         signal_check.fair_rival(registry, prepared, folder, raw / "scores")
+    elif step == "why-better":
+        signal_check.why_better(registry, prepared, folder)
     else:
         signal_check.check(registry, prepared, folder, options.half)
     return 0
@@ -268,6 +270,7 @@ def main(arguments: list[str] | None = None) -> int:
         commands.add_parser(f"cards-{step}", help=what)
     commands.add_parser("history-prepare", help="check the card histories, drop the test years")
     commands.add_parser("history-fair-rival", help="compare our trees with the published ones")
+    commands.add_parser("history-why-better", help="look for a leak behind our trees' lead")
     ideas = commands.add_parser("history-check", help="test every idea on one half of the people")
     ideas.add_argument("half", type=int, choices=(0, 1))
     commands.add_parser("history-report", help="write the signal check from the record")
