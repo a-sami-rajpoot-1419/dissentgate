@@ -319,7 +319,11 @@ def _detail(pay: Payments, scores: list[Floats], y: Ints) -> dict[str, Any]:
     """Shares flagged at each model's own alert line, by pattern, averaged over seeds."""
     first = history.before(pay.card, pay.minute, y * 1.0, 30 * history.DAY) == 0
     flags = np.mean([s >= caught(s, y)[1] for s in scores], axis=0)
-    result = {n: float(flags[pay.pattern == k].mean()) for k, n in history.PATTERNS.items()}
+    result = {
+        n: float(flags[pay.pattern == k].mean())
+        for k, n in history.PATTERNS.items()
+        if (pay.pattern == k).any()
+    }
     return {
         **result,
         "first fraud on a card": float(flags[(y == 1) & first].mean()),
