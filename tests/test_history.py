@@ -237,7 +237,13 @@ def test_a_whole_round_runs_and_gives_a_verdict(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     pay = made_up(120, 200)
-    pay = replace(pay, minute=pay.minute * 24 // 10)  # stretched over 2012 to 2017
+    hidden = np.random.default_rng(5).random(len(pay)) < 0.02  # not to be found
+    pay = replace(
+        pay,
+        minute=pay.minute * 24 // 10,  # stretched over 2012 to 2017
+        fraud=np.where(hidden, 1, pay.fraud),
+        pattern=np.where(hidden, 4, pay.pattern),
+    )
     prepared = tmp_path / "prepared.parquet"
     columns = {f.name: getattr(pay, f.name) for f in fields(Payments)}
     pq.write_table(pa.table({**columns, "held_out": np.zeros(len(pay), dtype=bool)}), prepared)
