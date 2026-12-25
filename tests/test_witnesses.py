@@ -7,7 +7,7 @@ import numpy as np
 import pyarrow as pa
 import pytest
 
-from dissentgate import card_memory, cards, rolling, stage3, witnesses
+from dissentgate import card_memory, cards, rolling, stage3, witness_gate, witnesses
 from dissentgate.consensus import Method, Month, decide
 from dissentgate.datasets import CARDS
 from dissentgate.policy import Action
@@ -146,6 +146,36 @@ def test_zones(savings: list[float], ranges: list[list[float]], word: str) -> No
     assert witnesses.zone(savings, ranges) == word
 
 
+def test_only_fraud_from_earlier_periods_is_known() -> None:
+    card, period = np.array([1, 1, 2, 1, 2, 1]), np.array([0, 0, 0, 1, 1, 2])
+    y = np.array([1, 0, 0, 0, 1, 0])
+    expected = [False, False, False, True, False, True]
+    assert witness_gate.known_fraud(card, period, y).tolist() == expected
+
+
+def test_the_card_witness_is_silent_elsewhere_and_helps_inside() -> None:
+    rng = np.random.default_rng(7)
+    gate, y = rng.random(6000) < 0.3, (rng.random(6000) < 0.3).astype(np.int64)
+    p = np.full((6000, len(witnesses.MODELS)), 0.3)
+    p[:, witnesses.MODELS.index("card")] = np.where(y == 1, 0.8, 0.1)
+    period = np.repeat([0, 1], 2000)
+    found = witness_gate.chances(p[:4000], y[:4000], period, gate[:4000], p[4000:], gate[4000:])
+    inside, later = gate[4000:], y[4000:]
+    base, main = found[witnesses.BEST], found[witness_gate.MAIN]
+    np.testing.assert_array_equal(main[~inside], base[~inside])
+    assert main[inside & (later == 1)].min() > 0.9 > 0.1 > main[inside & (later == 0)].max()
+    assert np.ptp(found[witness_gate.CONTROL][inside]) == 0  # no second model, nothing to add
+
+
+def test_the_last_rule() -> None:
+    above, across = [[0.001, 0.02]] * 2, [[0.001, 0.02], [-0.001, 0.02]]
+    assert witness_gate.goes_on("clear yes", above, [0.01, 0.01])
+    assert witness_gate.goes_on("leans yes", above, [0.01, 0.01])
+    assert not witness_gate.goes_on("leans yes", across, [0.01, 0.01])
+    assert not witness_gate.goes_on("clear yes", above, [0.01, 0.0])
+    assert not witness_gate.goes_on("mixed", above, [0.01, 0.01])
+
+
 def test_every_step_runs(
     card_parts: dict[str, pa.Table], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -179,3 +209,10 @@ def test_every_step_runs(
     assert last["stage"] == witnesses.COMPARE_STAGE and last["status"] == "completed"
     assert set(last["metrics"]["zones"]) == set(last["metrics"]["savings"])
     assert len(last["metrics"]["savings"]) == 6
+    witness_gate.compare(registry, parts, tmp_path)
+    before, after = (e["metrics"]["rows"] for e in registry.log.verify()[-2:])
+    costs = [
+        [r["cost_per_1000"] for r in rows if r["approach"] == witnesses.BEST]
+        for rows in (before, after)
+    ]
+    assert costs[0] == costs[1]

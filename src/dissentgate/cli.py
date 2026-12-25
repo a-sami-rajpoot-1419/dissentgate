@@ -26,6 +26,7 @@ from dissentgate import (
     stage2_report,
     stage3,
     stage3_report,
+    witness_gate,
     witnesses,
     witnesses_results,
 )
@@ -142,6 +143,8 @@ def _research(options: argparse.Namespace) -> int:
         witnesses.make_scores(registry, parts, stage2.tuned_config(entries, source=source), folder)
     elif step == "witnesses-compare":
         witnesses.compare(registry, parts, folder)
+    elif step == "witnesses-last":
+        witness_gate.compare(registry, parts, folder)
     elif step == "last-combine":
         last_round.search(registry, parts, folder, source)
     elif step == "members":
@@ -197,6 +200,9 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser("witnesses-report", help="write the witness results from the record")
     commands.add_parser("cards-witnesses", help="train one model and three separate witnesses")
     commands.add_parser("cards-witnesses-compare", help="compare all ways of combining them")
+    commands.add_parser(
+        "cards-witnesses-last", help="the card witness speaks only on cards with confirmed fraud"
+    )
     commands.add_parser("cards-health-saved", help="error per day and per kind of payment")
     for step, what in {
         "prepare": "check and convert the card payment data",
