@@ -80,6 +80,27 @@ Share of the say in *confidence and reputation*, averaged over seeds. A witness 
 | Card without a past, period 2 | 55% | 45% | 0% |
 | Card without a past, period 3 | 41% | 44% | 15% |
 
+## Last round: the card witness speaks only after confirmed fraud
+
+- **Zone against the best trees: mixed.** By the rules, combining models ends on this data.
+- **Is the second model the cause of any saving?** Not shown. The control, which has no second model, is not dearer on both periods.
+- Payments on cards with fraud confirmed in an earlier period: 1.4% / 1.3% of all payments, with 23% / 19% of all frauds.
+
+Out of 100, period 2 / period 3. The last column is the cost per 1,000 payments.
+
+| Version | Frauds missed | First frauds missed | Repeat frauds missed | Missed on cards with confirmed fraud | Honest payments blocked | Cost |
+|---|---|---|---|---|---|---|
+| Best trees so far | 27.5 / 28.6 | 29.1 / 32.5 | 26.6 / 25.9 | 5.6 / 10.9 | 1.71 / 1.13 | 1418 / 1204 |
+| Card witness on cards with confirmed fraud | 27.1 / 27.6 | 29.1 / 32.6 | 26.0 / 24.2 | 4.0 / 4.9 | 1.84 / 1.34 | 1414 / 1190 |
+| Best trees with their own correction on those cards | 27.0 / 27.4 | 29.1 / 32.6 | 25.7 / 23.8 | 3.2 / 3.6 | 1.86 / 1.37 | 1408 / 1184 |
+
+Saving of the card witness version, with the 95% range.
+
+| Compared with | Period 2 | Period 3 |
+|---|---|---|
+| Best trees so far | +0.3% (-0.4% to +1.4%) | +1.2% (-0.2% to +2.5%) |
+| Best trees with their own correction on those cards | -0.4% (-0.9% to -0.0%) | -0.4% (-1.0% to +0.0%) |
+
 ## Limits of these results
 
 - Trained on shuffled answers, the model with all evidence stayed at chance.
@@ -90,4 +111,4 @@ Share of the say in *confidence and reputation*, averaged over seeds. A witness 
 
 ## Runs behind these numbers
 
-8 recorded runs on x86_64, 8 threads, Linux, from `20261225T133402-3522267e` to `20261225T145816-c899c0ff`.
+9 recorded runs on x86_64, 8 threads, Linux, from `20261225T133402-3522267e` to `20261225T152417-fa6c644a`.

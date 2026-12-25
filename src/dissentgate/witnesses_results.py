@@ -6,7 +6,7 @@ from typing import Any
 
 import numpy as np
 
-from dissentgate import witnesses
+from dissentgate import witness_gate, witnesses
 from dissentgate.datasets import CARDS
 from dissentgate.health import CHANCE
 from dissentgate.recorder import publishable
@@ -75,8 +75,81 @@ def _title(name: str) -> str:
     return name[0].upper() + name[1:]
 
 
+def last_round(final: Entry) -> list[str]:
+    """The section on the last round: the card witness only where fraud is already confirmed."""
+    m = final["metrics"]
+    main, control = witness_gate.MAIN, witness_gate.CONTROL
+    keys = [f"{main} / {b}" for b in (BEST, control)]
+    saved = [[m["savings"][k][str(p)]["saving"] for p in PERIODS] for k in keys]
+    cause = min(saved[1]) > 0
+
+    def pair_of(form: str, values: list[float]) -> str:
+        return " / ".join(format(v, form) for v in values)
+
+    def row(name: str) -> list[str]:
+        cells = [
+            pair_of(form, [share(m, name, p, group, action) for p in PERIODS])
+            for group, action, form in (
+                ("fraud", "approve", ".1f"),
+                (FIRST, "approve", ".1f"),
+                (REPEAT, "approve", ".1f"),
+                ("fraud on a card with confirmed fraud", "approve", ".1f"),
+                ("honest", "block", ".2f"),
+            )
+        ]
+        return [_title(name), *cells, pair_of(".0f", [cost(m, name, p) for p in PERIODS])]
+
+    def saving_cells(key: str) -> list[str]:
+        return [
+            f"{v['saving']:+.1%} ({v['range'][0]:+.1%} to {v['range'][1]:+.1%})"
+            for v in (m["savings"][key][str(p)] for p in PERIODS)
+        ]
+
+    gates = [m["gates"][str(p)] for p in PERIODS]
+    return [
+        "## Last round: the card witness speaks only after confirmed fraud",
+        "",
+        f"- **Zone against the best trees: {m['zone']}.** "
+        + (
+            "By the rules, the owner is asked about one confirmation on period 4."
+            if m["goes_on"]
+            else "By the rules, combining models ends on this data."
+        ),
+        "- **Is the second model the cause of any saving?** "
+        + (
+            "Yes, the control is dearer on both periods."
+            if cause
+            else "Not shown. The control, which has no second model, is not dearer on both periods."
+        ),
+        "- Payments on cards with fraud confirmed in an earlier period: "
+        f"{pair_of('.1%', [g['share_of_payments'] for g in gates])} of all payments, with "
+        f"{pair_of('.0%', [g['share_of_frauds'] for g in gates])} of all frauds.",
+        "",
+        "Out of 100, period 2 / period 3. The last column is the cost per 1,000 payments.",
+        "",
+        *_table(
+            [
+                "Version",
+                "Frauds missed",
+                "First frauds missed",
+                "Repeat frauds missed",
+                "Missed on cards with confirmed fraud",
+                "Honest payments blocked",
+                "Cost",
+            ],
+            [row(n) for n in witness_gate.NAMES],
+        ),
+        "Saving of the card witness version, with the 95% range.",
+        "",
+        *_table(
+            ["Compared with", *(f"Period {p}" for p in PERIODS)],
+            [[_title(k.split(" / ")[1]), *saving_cells(k)] for k in keys],
+        ),
+    ]
+
+
 def write_report(recorded: list[Entry]) -> str:
-    stages = (witnesses.SCORES_STAGE, witnesses.COMPARE_STAGE)
+    stages = (witnesses.SCORES_STAGE, witnesses.COMPARE_STAGE, witness_gate.STAGE)
     runs = [e for e in CARDS.runs(recorded) if e["stage"] in stages]
     for entry in runs:
         if reasons := publishable(entry):
@@ -84,6 +157,7 @@ def write_report(recorded: list[Entry]) -> str:
     if any(e["stage"] == CONFIRM_STAGE for e in CARDS.runs(recorded)):
         raise RuntimeError("period 4 was used; this page describes the time before that")
     m = comparison(runs)
+    [final] = [e for e in runs if e["stage"] == witness_gate.STAGE]
     main = f"{TRUST} / {ONE}"
     beaten = [n for n in ALL if n != BEST and all(against_best(m, n, p) > 0 for p in PERIODS)]
 
@@ -220,6 +294,7 @@ def write_report(recorded: list[Entry]) -> str:
                     for row in reputation_rows(k)
                 ],
             ),
+            *last_round(final),
             "## Limits of these results",
             "",
             "- Trained on shuffled answers, the model with all evidence "
