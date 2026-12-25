@@ -8,6 +8,8 @@ import sys
 from pathlib import Path
 
 from dissentgate import (
+    attention,
+    attention_results,
     baf,
     baf_report,
     bottleneck,
@@ -151,6 +153,10 @@ def _research(options: argparse.Namespace) -> int:
         tuned = stage2.tuned_config(entries, source=source)
         first_frauds.make_scores(registry, parts, tuned, folder)
         first_frauds.study(registry, parts, folder)
+    elif step == "attention":
+        tuned = stage2.tuned_config(entries, source=source)
+        attention.make_scores(registry, parts, tuned, folder)
+        attention.compare(registry, parts, folder)
     elif step == "last-combine":
         last_round.search(registry, parts, folder, source)
     elif step == "members":
@@ -203,12 +209,16 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser("cards-cost-split-repaired", help="the same split with repaired models")
     commands.add_parser("health-report", help="write the health check from the record")
     commands.add_parser("memory-report", help="write the card memory results from the record")
+    commands.add_parser("attention-report", help="write the page on reviews and attention")
     commands.add_parser("first-frauds-report", help="write the first fraud study from the record")
     commands.add_parser("witnesses-report", help="write the witness results from the record")
     commands.add_parser("cards-witnesses", help="train one model and three separate witnesses")
     commands.add_parser("cards-witnesses-compare", help="compare all ways of combining them")
     commands.add_parser(
         "cards-witnesses-last", help="the card witness speaks only on cards with confirmed fraud"
+    )
+    commands.add_parser(
+        "cards-attention", help="reviewers with mistakes, and trees that attend to first frauds"
     )
     commands.add_parser("cards-first-frauds", help="study why first frauds are missed")
     commands.add_parser("cards-health-saved", help="error per day and per kind of payment")
@@ -256,6 +266,11 @@ def main(arguments: list[str] | None = None) -> int:
             Path("docs/results/card-memory.md"), card_memory_results.write_report(entries)
         )
 
+    if options.command == "attention-report":
+        entries = AppendOnlyLog(REGISTRY).verify()
+        return _write(
+            Path("docs/results/reviews-and-attention.md"), attention_results.write_report(entries)
+        )
     if options.command == "first-frauds-report":
         entries = AppendOnlyLog(REGISTRY).verify()
         return _write(

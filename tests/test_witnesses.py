@@ -7,7 +7,16 @@ import numpy as np
 import pyarrow as pa
 import pytest
 
-from dissentgate import card_memory, cards, first_frauds, rolling, stage3, witness_gate, witnesses
+from dissentgate import (
+    attention,
+    card_memory,
+    cards,
+    first_frauds,
+    rolling,
+    stage3,
+    witness_gate,
+    witnesses,
+)
 from dissentgate.consensus import Method, Month, decide
 from dissentgate.datasets import CARDS
 from dissentgate.policy import Action
@@ -221,3 +230,13 @@ def test_every_step_runs(
     last = registry.log.verify()[-1]
     assert last["stage"] == first_frauds.STUDY_STAGE and last["status"] == "completed"
     assert set(last["metrics"]["gain"]) == set(first_frauds.ARMS)
+    attention.make_scores(registry, parts, tuned, tmp_path)
+    attention.compare(registry, parts, tmp_path)
+    last = registry.log.verify()[-1]
+    assert last["stage"] == attention.COMPARE_STAGE and last["status"] == "completed"
+    kept = [
+        r["cost_per_1000"]
+        for r in last["metrics"]["rows"]
+        if (r["version"], r["capacity"], r["right"]) == (witnesses.BEST, 0.05, 1.0)
+    ]
+    assert len(kept) == len(costs[0])
