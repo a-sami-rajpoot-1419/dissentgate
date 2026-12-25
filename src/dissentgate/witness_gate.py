@@ -21,7 +21,7 @@ from dissentgate.cards_report import card_ids
 from dissentgate.consensus import _fit, case_costs, log_odds
 from dissentgate.datasets import CARDS
 from dissentgate.recorder import Registry
-from dissentgate.witnesses import BEST, MODELS, PERIODS, RECENT, SEEDS
+from dissentgate.witnesses import BEST, MODELS, PERIODS, RECENT
 
 Floats = NDArray[np.float64]
 Ints = NDArray[np.int64]
@@ -78,7 +78,7 @@ def compare(registry: Registry, parts: dict[str, pa.Table], folder: Path) -> Non
         {"versions": list(NAMES), "capacity": stage3.CAPACITY},
         CARDS,
     )
-    plan.config["seeds"] = list(SEEDS)
+    plan.config["seeds"] = list(witnesses.SEEDS)
     with registry.run(plan) as outcome, threadpool_limits(stage3.THREADS):
         rows: list[dict[str, Any]] = []
         savings: dict[str, dict[str, Any]] = {f"{MAIN} / {b}": {} for b in (BEST, CONTROL)}
@@ -105,7 +105,7 @@ def compare(registry: Registry, parts: dict[str, pa.Table], folder: Path) -> Non
                 "share_of_frauds": float(inside[now == 1].mean()),
             }
             totals = {name: np.zeros(len(now)) for name in NAMES}
-            for seed in SEEDS:
+            for seed in witnesses.SEEDS:
                 saved = _saved(
                     entries,
                     witnesses.SCORES_STAGE,
