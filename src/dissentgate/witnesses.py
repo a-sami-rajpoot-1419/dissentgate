@@ -348,14 +348,14 @@ def reputation(p: Floats, y: Ints, age: Floats) -> Floats:
     )
 
 
-def act(p: Floats, block: Marks | None = None) -> Ints:
-    """The same rule for everyone: the cheapest action, and the 5% most costly doubts reviewed."""
+def act(p: Floats, block: Marks | None = None, capacity: float = stage3.CAPACITY) -> Ints:
+    """The same rule for everyone: the cheapest action, and the most costly doubts reviewed."""
     costs = Costs()
     if_approved, if_blocked = costs.missed_fraud * p, costs.wrong_block * (1 - p)
     block = if_blocked < if_approved if block is None else block
     actions = np.where(block, Action.BLOCK, Action.APPROVE).astype(np.int64)
     urgent = np.argsort(-np.minimum(if_approved, if_blocked), kind="stable")
-    actions[urgent[: round(stage3.CAPACITY * len(p))]] = Action.REVIEW
+    actions[urgent[: round(capacity * len(p))]] = Action.REVIEW
     return actions
 
 

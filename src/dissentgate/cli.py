@@ -16,6 +16,8 @@ from dissentgate import (
     cards,
     cards_report,
     cards_results,
+    first_frauds,
+    first_frauds_results,
     health,
     health_results,
     last_round,
@@ -145,6 +147,10 @@ def _research(options: argparse.Namespace) -> int:
         witnesses.compare(registry, parts, folder)
     elif step == "witnesses-last":
         witness_gate.compare(registry, parts, folder)
+    elif step == "first-frauds":
+        tuned = stage2.tuned_config(entries, source=source)
+        first_frauds.make_scores(registry, parts, tuned, folder)
+        first_frauds.study(registry, parts, folder)
     elif step == "last-combine":
         last_round.search(registry, parts, folder, source)
     elif step == "members":
@@ -197,12 +203,14 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser("cards-cost-split-repaired", help="the same split with repaired models")
     commands.add_parser("health-report", help="write the health check from the record")
     commands.add_parser("memory-report", help="write the card memory results from the record")
+    commands.add_parser("first-frauds-report", help="write the first fraud study from the record")
     commands.add_parser("witnesses-report", help="write the witness results from the record")
     commands.add_parser("cards-witnesses", help="train one model and three separate witnesses")
     commands.add_parser("cards-witnesses-compare", help="compare all ways of combining them")
     commands.add_parser(
         "cards-witnesses-last", help="the card witness speaks only on cards with confirmed fraud"
     )
+    commands.add_parser("cards-first-frauds", help="study why first frauds are missed")
     commands.add_parser("cards-health-saved", help="error per day and per kind of payment")
     for step, what in {
         "prepare": "check and convert the card payment data",
@@ -248,6 +256,11 @@ def main(arguments: list[str] | None = None) -> int:
             Path("docs/results/card-memory.md"), card_memory_results.write_report(entries)
         )
 
+    if options.command == "first-frauds-report":
+        entries = AppendOnlyLog(REGISTRY).verify()
+        return _write(
+            Path("docs/results/first-frauds.md"), first_frauds_results.write_report(entries)
+        )
     if options.command == "witnesses-report":
         entries = AppendOnlyLog(REGISTRY).verify()
         return _write(Path("docs/results/witnesses.md"), witnesses_results.write_report(entries))
