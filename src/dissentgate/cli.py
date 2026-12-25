@@ -17,6 +17,7 @@ from dissentgate import (
     cards_report,
     cards_results,
     first_frauds,
+    first_frauds_results,
     health,
     health_results,
     last_round,
@@ -202,6 +203,7 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser("cards-cost-split-repaired", help="the same split with repaired models")
     commands.add_parser("health-report", help="write the health check from the record")
     commands.add_parser("memory-report", help="write the card memory results from the record")
+    commands.add_parser("first-frauds-report", help="write the first fraud study from the record")
     commands.add_parser("witnesses-report", help="write the witness results from the record")
     commands.add_parser("cards-witnesses", help="train one model and three separate witnesses")
     commands.add_parser("cards-witnesses-compare", help="compare all ways of combining them")
@@ -254,6 +256,11 @@ def main(arguments: list[str] | None = None) -> int:
             Path("docs/results/card-memory.md"), card_memory_results.write_report(entries)
         )
 
+    if options.command == "first-frauds-report":
+        entries = AppendOnlyLog(REGISTRY).verify()
+        return _write(
+            Path("docs/results/first-frauds.md"), first_frauds_results.write_report(entries)
+        )
     if options.command == "witnesses-report":
         entries = AppendOnlyLog(REGISTRY).verify()
         return _write(Path("docs/results/witnesses.md"), witnesses_results.write_report(entries))
