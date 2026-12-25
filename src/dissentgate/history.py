@@ -236,6 +236,8 @@ def homes(pay: Payments) -> Ints:
     """A row at the card's usual place: the most used one in the quarter before, or -1."""
     quarter = pay.minute // (90 * DAY)
     here = np.flatnonzero((pay.mode != 2) & ~np.isnan(pay.lat))
+    if not len(here):
+        return np.full(len(pay), -1, dtype=np.int64)
     keys = np.column_stack([pay.card[here], quarter[here], pay.place[here]])
     groups, first, count = np.unique(keys, axis=0, return_index=True, return_counts=True)
     order = np.lexsort([count, groups[:, 1], groups[:, 0]])

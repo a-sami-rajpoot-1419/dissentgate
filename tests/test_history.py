@@ -1,10 +1,15 @@
+from dataclasses import fields, replace
+from pathlib import Path
+
 import numpy as np
 import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 
 from dissentgate import history, ideas, signal_check
 from dissentgate.baf import DataError
 from dissentgate.history import DAY, HOUR, LATE, Payments
+from dissentgate.recorder import Registry
 
 
 def made_up(people: int = 60, each: int = 150, seed: int = 0) -> Payments:
@@ -33,7 +38,7 @@ def made_up(people: int = 60, each: int = 150, seed: int = 0) -> Payments:
         lat=home[person, 0] + 8 * fraud,
         lon=home[person, 1],
         fraud=fraud,
-        pattern=np.where(fraud == 1, 4, 0),
+        pattern=np.where(fraud == 1, 4, np.where(np.arange(n) % 20 == 0, 2, 0)),
         row=np.arange(n),
     )
     return pay.sort()[0]
@@ -141,8 +146,6 @@ def test_practice_cards_keep_the_owner_and_mark_the_stranger(pay: Payments) -> N
 
 
 def test_practice_uses_no_fraud_answers(case: ideas.Case) -> None:
-    from dataclasses import replace
-
     first = ideas.practice(case, ideas.weave, case.judge)
     blind = replace(case, pay=history.hide_answers(case.pay))
     np.testing.assert_array_equal(first, ideas.practice(blind, ideas.weave, case.judge))
@@ -171,8 +174,6 @@ def test_impostor_school_spots_strangers_on_people_it_never_saw(case: ideas.Case
 
 
 def test_second_look_never_uses_a_payment_that_has_not_happened(case: ideas.Case) -> None:
-    from dataclasses import replace
-
     pay = case.pay
     last = np.flatnonzero(np.r_[pay.card[1:] != pay.card[:-1], True] & ~case.train)
     x = case.x.copy()
@@ -230,3 +231,26 @@ def test_the_written_rule() -> None:
     assert zone([0.001, 0.002], [0.0005, 0.004]) == "no signal"  # real, but too small to matter
     assert zone([-0.01, 0.0], [-0.02, 0.02]) == "no signal"
     assert HOUR * 24 == DAY
+
+
+def test_a_whole_round_runs_and_gives_a_verdict(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pay = made_up(120, 200)
+    pay = replace(pay, minute=pay.minute * 24 // 10)  # stretched over 2012 to 2017
+    prepared = tmp_path / "prepared.parquet"
+    columns = {f.name: getattr(pay, f.name) for f in fields(Payments)}
+    pq.write_table(pa.table({**columns, "held_out": np.zeros(len(pay), dtype=bool)}), prepared)
+    monkeypatch.setattr(signal_check, "SEEDS", (0,))
+    monkeypatch.setattr(signal_check, "RESAMPLES", 20)
+    registry = Registry(tmp_path / "registry.jsonl", tmp_path)
+    with pytest.raises(DataError, match="fair rival"):
+        signal_check.check(registry, prepared, tmp_path, 0)
+    plan = signal_check._plan(signal_check.FAIR_STAGE, "Fair.", prepared, 1, {})
+    with registry.run(plan) as outcome:
+        outcome.metrics = {"fair": True}
+    for half in (0, 1):
+        signal_check.check(registry, prepared, tmp_path, half)
+    verdicts = signal_check.combined(registry.log.verify())
+    assert {"Trip or Theft", "Loss Ahead", "Dissent sets the speed"} <= set(verdicts)
+    assert {v["verdict"] for v in verdicts.values()} <= {"clear signal", "unclear", "no signal"}

@@ -192,7 +192,9 @@ def different_questions(case: Case, wanted: Marks) -> Floats:
             model = trees(case.x[inside][:, columns], truth[inside], None, case.seed, 60)
             with threadpool_limits(THREADS):
                 p = model.predict_proba(case.x[asked][:, columns])
-            picked = p[np.arange(len(asked)), truth[asked]] if surprise else p[:, 1]
+            # An answer that never came up in training has no column, so it counts as chance zero.
+            happened = model.classes_ == (truth[asked][:, None] if surprise else 1)
+            picked = (p * happened).sum(axis=1)
             answers[asked, q] = -np.log(np.maximum(picked, 1e-6))
     return kept_out(case, answers.astype(np.float32), pay.fraud, wanted, rounds=60)
 
