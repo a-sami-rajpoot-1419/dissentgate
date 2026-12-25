@@ -9,6 +9,7 @@ from pathlib import Path
 
 from dissentgate import (
     attention,
+    attention_results,
     baf,
     baf_report,
     bottleneck,
@@ -208,6 +209,7 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser("cards-cost-split-repaired", help="the same split with repaired models")
     commands.add_parser("health-report", help="write the health check from the record")
     commands.add_parser("memory-report", help="write the card memory results from the record")
+    commands.add_parser("attention-report", help="write the page on reviews and attention")
     commands.add_parser("first-frauds-report", help="write the first fraud study from the record")
     commands.add_parser("witnesses-report", help="write the witness results from the record")
     commands.add_parser("cards-witnesses", help="train one model and three separate witnesses")
@@ -264,6 +266,11 @@ def main(arguments: list[str] | None = None) -> int:
             Path("docs/results/card-memory.md"), card_memory_results.write_report(entries)
         )
 
+    if options.command == "attention-report":
+        entries = AppendOnlyLog(REGISTRY).verify()
+        return _write(
+            Path("docs/results/reviews-and-attention.md"), attention_results.write_report(entries)
+        )
     if options.command == "first-frauds-report":
         entries = AppendOnlyLog(REGISTRY).verify()
         return _write(

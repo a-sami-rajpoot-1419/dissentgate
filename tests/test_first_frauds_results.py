@@ -43,6 +43,7 @@ def test_missing_or_unclean_runs_cannot_be_published(entries: list[dict[str, Any
     with pytest.raises(RuntimeError, match="missing or repeated"):
         write_report([e for e in entries if e is not scores[0]])
     changed = copy.deepcopy(entries)
-    changed[-1]["uncommitted_changes"] = True
+    study = next(e for e in changed if e["stage"] == first_frauds.STUDY_STAGE)
+    study["uncommitted_changes"] = True
     with pytest.raises(RuntimeError, match="cannot be published"):
         write_report(changed)
