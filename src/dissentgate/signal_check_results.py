@@ -67,8 +67,8 @@ def write_report(entries: list[Entry]) -> str:
             values.append(value)
         return float(np.mean(values))
 
-    first = next(e for e in entries if e["stage"] == CHECK_STAGE and e["status"] == "completed")
-    bad = -first["metrics"]["ideas"][PLACEBO]["gain"]
+    done = [e for e in entries if e["stage"] == CHECK_STAGE and e["status"] == "completed"]
+    bad = -np.mean([e["metrics"]["ideas"][PLACEBO]["gain"] for e in done[:2]])
 
     names = [n for n in verdicts if n not in (*NOT_IDEAS, LOSS)]
     names.sort(key=lambda n: -float(np.mean(verdicts[n]["gains"])))

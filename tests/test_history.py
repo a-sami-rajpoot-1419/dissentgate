@@ -6,7 +6,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from dissentgate import history, ideas, signal_check
+from dissentgate import history, ideas, signal_check, signal_check_results
 from dissentgate.baf import DataError
 from dissentgate.history import DAY, HOUR, LATE, Payments
 from dissentgate.recorder import Registry
@@ -278,3 +278,10 @@ def test_loss_ahead_stays_a_sensible_number(case: ideas.Case) -> None:
     score = ideas.chance(model, case.x[case.judge])
     y = pay.fraud[case.judge]
     assert (score[y == 0] > 10 / 110).mean() < 0.05 < (score[y == 1] > 10 / 110).mean()
+
+
+def test_the_page_matches_the_record() -> None:
+    root = Path(__file__).parents[1]
+    entries = Registry(root / "experiments/registry.jsonl", root).log.verify()
+    page = (root / "docs/results/signal-check.md").read_text()
+    assert signal_check_results.write_report(entries) == page
