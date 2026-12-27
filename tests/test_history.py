@@ -251,12 +251,12 @@ def test_a_whole_round_runs_and_gives_a_verdict(
     monkeypatch.setattr(signal_check, "RESAMPLES", 20)
     registry = Registry(tmp_path / "registry.jsonl", tmp_path)
     with pytest.raises(DataError, match="fair rival"):
-        signal_check.check(registry, prepared, tmp_path, 0)
+        signal_check.check(registry, prepared, 0)
     plan = signal_check._plan(signal_check.FAIR_STAGE, "Fair.", prepared, 1, {})
     with registry.run(plan) as outcome:
         outcome.metrics = {"fair": True}
     for half in (0, 1):
-        signal_check.check(registry, prepared, tmp_path, half)
+        signal_check.check(registry, prepared, half)
     monkeypatch.setattr(signal_check, "check_placebo", lambda gains: None)  # too few frauds here
     verdicts = signal_check.combined(registry.log.verify())
     assert {"Trip or Theft", "Loss Ahead", "Dissent sets the speed"} <= set(verdicts)

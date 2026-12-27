@@ -136,24 +136,10 @@ def _with_memory(case: Case, wanted: Marks) -> tuple[Small, Floats]:
     return np.column_stack([case.x, history.memory(case.pay, suspicion)]), suspicion
 
 
-def _facts(pay: Payments, prepared: Path, folder: Path) -> tuple[Small, list[str]]:
-    """Facts for all cards, saved once and reused for as long as data and code are the same."""
-    code = file_hash(Path(history.__file__))[:12]
-    path = folder / f"facts-{file_hash(prepared)[:12]}-{code}.npy"
-    names = history.facts(pay.take(np.arange(2)))[1]
-    if not path.exists():
-        folder.mkdir(parents=True, exist_ok=True)
-        np.save(path, history.facts(pay)[0])
-    x = np.load(path, mmap_mode="r", allow_pickle=False)
-    if x.shape != (len(pay), len(names)):
-        raise DataError(f"{path} does not fit the data")
-    return x, names
-
-
-def fair_rival(registry: Registry, prepared: Path, folder: Path, given: Path) -> None:
+def fair_rival(registry: Registry, prepared: Path, given: Path) -> None:
     """Compare our trees with the benchmark's published scores, on its own validation cards."""
     pay, held_out = history.load(prepared)
-    x, names = _facts(pay, prepared, folder)
+    x, names = history.facts(pay)
     plan = _plan(
         FAIR_STAGE,
         f"Our trees catch at most {FAIR:.0%} less than the benchmark's boosted trees.",
@@ -201,10 +187,10 @@ WITHOUT = {  # groups of facts that the published models may not have, removed t
 SHUFFLED = "shuffled answers"
 
 
-def why_better(registry: Registry, prepared: Path, folder: Path) -> None:
+def why_better(registry: Registry, prepared: Path) -> None:
     """Our trees beat the published ones by far. Look for a leak before believing it."""
     pay, held_out = history.load(prepared)
-    x, names = _facts(pay, prepared, folder)
+    x, names = history.facts(pay)
     judged = held_out & counted(pay)
     now, y = pay.take(judged), pay.fraud[judged]
     train = _sample(pay, "2014-01-01", "2017-12-01", 0)
@@ -343,14 +329,14 @@ def ranks(high: Floats, low: Floats) -> float:
     return float(places.mean() / (2 * len(low)))
 
 
-def check(registry: Registry, prepared: Path, folder: Path, half: int) -> None:
+def check(registry: Registry, prepared: Path, half: int) -> None:
     """One round: train and judge on one half of the people, whom the other half never meets."""
     entries = registry.log.verify()
     fair = [e for e in entries if e["stage"] == FAIR_STAGE and e["status"] == "completed"]
     if not fair or not fair[-1]["metrics"]["fair"]:
         raise DataError("our trees are not yet a fair rival, so no idea may be judged")
     everyone, _ = history.load(prepared)
-    x, names = _facts(everyone, prepared, folder)
+    x, names = history.facts(everyone)
     people = np.random.default_rng(SPLIT_SEED).permutation(int(everyone.person.max()) + 1) % 2
     mine = (people[everyone.person] == half) & (everyone.minute < minutes("2018-01-01"))
     leak = ideas.trace(everyone)[mine]

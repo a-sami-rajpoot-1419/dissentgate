@@ -182,7 +182,7 @@ def _research(options: argparse.Namespace) -> int:
 def _history(options: argparse.Namespace) -> int:
     """Commands on the card history data."""
     raw, prepared = HISTORY
-    folder, step = Path("artifacts/history"), options.command.removeprefix("history-")
+    step = options.command.removeprefix("history-")
     if step == "prepare":
         history.prepare(raw, prepared)
         print(f"Checked and saved {prepared}, without the sealed test years")
@@ -192,11 +192,11 @@ def _history(options: argparse.Namespace) -> int:
         text = signal_check_results.write_report(registry.log.verify())
         return _write(Path("docs/results/signal-check.md"), text)
     if step == "fair-rival":
-        signal_check.fair_rival(registry, prepared, folder, raw / "scores")
+        signal_check.fair_rival(registry, prepared, raw / "scores")
     elif step == "why-better":
-        signal_check.why_better(registry, prepared, folder)
+        signal_check.why_better(registry, prepared)
     else:
-        signal_check.check(registry, prepared, folder, options.half)
+        signal_check.check(registry, prepared, options.half)
     return 0
 
 
