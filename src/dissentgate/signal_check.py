@@ -101,7 +101,7 @@ def _sample(pay: Payments, start: str, end: str, seed: int) -> Marks:
     return np.asarray(inside & ((pay.fraud == 1) | (rng.random(len(pay)) < KEEP)))
 
 
-def _plan(
+def make_plan(
     stage: str,
     hypothesis: str,
     prepared: Path,
@@ -136,11 +136,33 @@ def _with_memory(case: Case, wanted: Marks) -> tuple[Small, Floats]:
     return np.column_stack([case.x, history.memory(case.pay, suspicion)]), suspicion
 
 
+def validation_case(pay: Payments, held_out: Marks) -> tuple[Case, Small]:
+    """Everything our trees need to judge the benchmark's validation payments."""
+    x, names = history.facts(pay)
+    train = _sample(pay, "2014-01-01", "2017-12-01", 0)
+    recent = (pay.minute >= minutes("2013-12-01")) & (train | _near(pay, train | held_out))
+    case = Case(pay, x, names, train, held_out, 0)
+    return case, _with_memory(case, recent)[0]
+
+
+def published(given: Path, row: Ints) -> dict[str, Floats]:
+    """The benchmark's own scores for these payments, by model."""
+    scores = {}
+    for path in sorted(given.glob("*.parquet")):
+        table = pq.read_table(path)
+        ids, score = table["row_id"].to_numpy(), table["score"].to_numpy()
+        order = np.argsort(ids)
+        at = np.minimum(np.searchsorted(ids[order], row), len(ids) - 1)
+        if not np.array_equal(ids[order][at], row):
+            raise DataError(f"{path} does not score every validation payment")
+        scores[path.stem] = score[order][at].astype(np.float64)
+    return scores
+
+
 def fair_rival(registry: Registry, prepared: Path, given: Path) -> None:
     """Compare our trees with the benchmark's published scores, on its own validation cards."""
     pay, held_out = history.load(prepared)
-    x, names = history.facts(pay)
-    plan = _plan(
+    plan = make_plan(
         FAIR_STAGE,
         f"Our trees catch at most {FAIR:.0%} less than the benchmark's boosted trees.",
         prepared,
@@ -148,25 +170,14 @@ def fair_rival(registry: Registry, prepared: Path, given: Path) -> None:
         {"train": ["2014-01-01", "2017-12-01"], "judge": "the benchmark's validation set"},
     )
     with registry.run(plan) as outcome:
-        train = _sample(pay, "2014-01-01", "2017-12-01", 0)
-        recent = (pay.minute >= minutes("2013-12-01")) & (train | _near(pay, train | held_out))
-        case = Case(pay, x, names, train, held_out, 0)
-        full, _ = _with_memory(case, recent)
-        judged = held_out & counted(pay)
-        y, row = pay.fraud[judged], pay.row[judged]
+        case, full = validation_case(pay, held_out)
+        train, judged = case.train, held_out & counted(pay)
+        y = pay.fraud[judged]
         ours = []
         for seed in SEEDS:
             model = ideas.trees(full[train], pay.fraud[train], case.weight[train], seed)
             ours.append(caught(ideas.chance(model, full[judged]), y)[0])
-        theirs = {}
-        for path in sorted(given.glob("*.parquet")):
-            table = pq.read_table(path)
-            ids, score = table["row_id"].to_numpy(), table["score"].to_numpy()
-            order = np.argsort(ids)
-            at = np.searchsorted(ids[order], row)
-            if not np.array_equal(ids[order][at], row):
-                raise DataError(f"{path} does not score every validation payment")
-            theirs[path.stem] = caught(score[order][at].astype(np.float64), y)[0]
+        theirs = {k: caught(s, y)[0] for k, s in published(given, pay.row[judged]).items()}
         rival = theirs["xgboost-geo"]
         outcome.metrics = {
             "ours": ours,
@@ -195,7 +206,7 @@ def why_better(registry: Registry, prepared: Path) -> None:
     now, y = pay.take(judged), pay.fraud[judged]
     train = _sample(pay, "2014-01-01", "2017-12-01", 0)
     for name in (*WITHOUT, SHUFFLED):
-        plan = _plan(
+        plan = make_plan(
             WHY_STAGE,
             "The lead comes from facts the published models lack, and shuffled answers teach "
             "nothing. If not, there may be a leak.",
@@ -347,7 +358,7 @@ def check(registry: Registry, prepared: Path, half: int) -> None:
     old = [
         e["run_id"] for e in entries if e["stage"] == CHECK_STAGE and e["config"]["half"] == half
     ]
-    plan = _plan(
+    plan = make_plan(
         CHECK_STAGE,
         "At least one idea catches fraud that the trees miss, at five false alarms per catch.",
         prepared,

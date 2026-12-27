@@ -27,6 +27,7 @@ from dissentgate import (
     last_round_results,
     members,
     rolling,
+    second_opinion,
     signal_check,
     signal_check_results,
     stage2,
@@ -190,9 +191,13 @@ def _history(options: argparse.Namespace) -> int:
     registry = Registry(REGISTRY, Path.cwd())
     if step == "report":
         text = signal_check_results.write_report(registry.log.verify())
-        return _write(Path("docs/results/signal-check.md"), text)
+        done = _write(Path("docs/results/signal-check.md"), text)
+        page = Path("docs/results/second-opinion.md")
+        return done or _write(page, second_opinion.write_report(registry.log.verify()))
     if step == "fair-rival":
         signal_check.fair_rival(registry, prepared, raw / "scores")
+    elif step == "second-opinion":
+        second_opinion.run(registry, prepared, raw / "scores")
     elif step == "why-better":
         signal_check.why_better(registry, prepared)
     else:
@@ -271,9 +276,10 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser("history-prepare", help="check the card histories, drop the test years")
     commands.add_parser("history-fair-rival", help="compare our trees with the published ones")
     commands.add_parser("history-why-better", help="look for a leak behind our trees' lead")
+    commands.add_parser("history-second-opinion", help="join our trees with the published network")
     ideas = commands.add_parser("history-check", help="test every idea on one half of the people")
     ideas.add_argument("half", type=int, choices=(0, 1))
-    commands.add_parser("history-report", help="write the signal check from the record")
+    commands.add_parser("history-report", help="write both pages on card histories from the record")
     options = parser.parse_args(arguments)
 
     if options.command == "check-record":
