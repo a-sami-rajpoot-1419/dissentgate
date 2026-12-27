@@ -22,10 +22,13 @@ from dissentgate import (
     first_frauds_results,
     health,
     health_results,
+    history,
     last_round,
     last_round_results,
     members,
     rolling,
+    signal_check,
+    signal_check_results,
     stage2,
     stage2_report,
     stage3,
@@ -48,6 +51,7 @@ PREPARED = {
     "baf": Path("data/prepared/baf-base.parquet"),
     "cards": Path("data/prepared/cards.parquet"),
 }
+HISTORY = Path("data/raw/cardhistory"), Path("data/prepared/cardhistory.parquet")
 SCORES = {"baf": Path("artifacts/stage3"), "cards": Path("artifacts/stage3-cards")}
 
 
@@ -175,6 +179,27 @@ def _research(options: argparse.Namespace) -> int:
     return 0
 
 
+def _history(options: argparse.Namespace) -> int:
+    """Commands on the card history data."""
+    raw, prepared = HISTORY
+    step = options.command.removeprefix("history-")
+    if step == "prepare":
+        history.prepare(raw, prepared)
+        print(f"Checked and saved {prepared}, without the sealed test years")
+        return 0
+    registry = Registry(REGISTRY, Path.cwd())
+    if step == "report":
+        text = signal_check_results.write_report(registry.log.verify())
+        return _write(Path("docs/results/signal-check.md"), text)
+    if step == "fair-rival":
+        signal_check.fair_rival(registry, prepared, raw / "scores")
+    elif step == "why-better":
+        signal_check.why_better(registry, prepared)
+    else:
+        signal_check.check(registry, prepared, options.half)
+    return 0
+
+
 def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="dissentgate")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -243,6 +268,12 @@ def main(arguments: list[str] | None = None) -> int:
         "memory-cost": "what clean facts and card memory cost against the best trees",
     }.items():
         commands.add_parser(f"cards-{step}", help=what)
+    commands.add_parser("history-prepare", help="check the card histories, drop the test years")
+    commands.add_parser("history-fair-rival", help="compare our trees with the published ones")
+    commands.add_parser("history-why-better", help="look for a leak behind our trees' lead")
+    ideas = commands.add_parser("history-check", help="test every idea on one half of the people")
+    ideas.add_argument("half", type=int, choices=(0, 1))
+    commands.add_parser("history-report", help="write the signal check from the record")
     options = parser.parse_args(arguments)
 
     if options.command == "check-record":
@@ -280,9 +311,9 @@ def main(arguments: list[str] | None = None) -> int:
         entries = AppendOnlyLog(REGISTRY).verify()
         return _write(Path("docs/results/witnesses.md"), witnesses_results.write_report(entries))
 
-    if options.command.startswith(("baf-", "cards-")):
+    if options.command.startswith(("baf-", "cards-", "history-")):
         try:
-            return _research(options)
+            return (_history if options.command.startswith("history-") else _research)(options)
         except baf.DataError as error:
             print(f"Data problem: {error}", file=sys.stderr)
             return 1
