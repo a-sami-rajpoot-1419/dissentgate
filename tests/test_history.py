@@ -6,7 +6,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from dissentgate import history, ideas, signal_check, signal_check_results
+from dissentgate import history, ideas, second_opinion, signal_check, signal_check_results
 from dissentgate.baf import DataError
 from dissentgate.history import DAY, HOUR, LATE, Payments
 from dissentgate.recorder import Registry
@@ -252,7 +252,7 @@ def test_a_whole_round_runs_and_gives_a_verdict(
     registry = Registry(tmp_path / "registry.jsonl", tmp_path)
     with pytest.raises(DataError, match="fair rival"):
         signal_check.check(registry, prepared, 0)
-    plan = signal_check._plan(signal_check.FAIR_STAGE, "Fair.", prepared, 1, {})
+    plan = signal_check.make_plan(signal_check.FAIR_STAGE, "Fair.", prepared, 1, {})
     with registry.run(plan) as outcome:
         outcome.metrics = {"fair": True}
     for half in (0, 1):
@@ -280,8 +280,39 @@ def test_loss_ahead_stays_a_sensible_number(case: ideas.Case) -> None:
     assert (score[y == 0] > 10 / 110).mean() < 0.05 < (score[y == 1] > 10 / 110).mean()
 
 
-def test_the_page_matches_the_record() -> None:
+def test_only_a_partner_with_other_eyes_helps() -> None:
+    rng = np.random.default_rng(0)
+    n = 6000
+    y = (np.arange(n) % 20 == 0).astype(np.int64)
+    person, pattern = rng.integers(0, 200, n), np.where(y == 1, 4, 0)
+    first, second = y * (np.arange(n) % 40 == 0), y * (np.arange(n) % 40 == 20)
+
+    def model(sees: np.ndarray, seed: int) -> np.ndarray:
+        return 6.0 * sees + np.random.default_rng(seed).normal(size=n)
+
+    ours = [model(first, s) for s in (1, 2)]
+    partners = {
+        second_opinion.NETWORK: [model(second, 3)],
+        second_opinion.TWIN: [model(first, 4)],
+    }
+    result = second_opinion.compare(ours, partners, y, person, pattern)
+    network, twin = result["partners"].values()
+    assert network["gain"] > 0.1 > twin["gain"]
+    assert network["repairs"] > 50 > twin["repairs"]
+    assert second_opinion.verdict(result) == "clear signal"
+    network["over the copies"] = [-0.01, 0.1]
+    assert second_opinion.verdict(result) == "unclear"
+
+
+def test_places_in_the_queue_keep_order_and_ties() -> None:
+    placed = second_opinion.ranks(np.array([0.2, 0.9, 0.2, 0.1]))
+    assert placed[1] > placed[0] == placed[2] > placed[3]
+
+
+def test_the_pages_match_the_record() -> None:
     root = Path(__file__).parents[1]
     entries = Registry(root / "experiments/registry.jsonl", root).log.verify()
-    page = (root / "docs/results/signal-check.md").read_text()
-    assert signal_check_results.write_report(entries) == page
+    pages = {"signal-check": signal_check_results, "second-opinion": second_opinion}
+    for name, module in pages.items():
+        page = (root / f"docs/results/{name}.md").read_text()
+        assert module.write_report(entries) == page
