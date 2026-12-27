@@ -309,8 +309,10 @@ def test_places_in_the_queue_keep_order_and_ties() -> None:
     assert placed[1] > placed[0] == placed[2] > placed[3]
 
 
-def test_the_page_matches_the_record() -> None:
+def test_the_pages_match_the_record() -> None:
     root = Path(__file__).parents[1]
     entries = Registry(root / "experiments/registry.jsonl", root).log.verify()
-    page = (root / "docs/results/signal-check.md").read_text()
-    assert signal_check_results.write_report(entries) == page
+    pages = {"signal-check": signal_check_results, "second-opinion": second_opinion}
+    for name, module in pages.items():
+        page = (root / f"docs/results/{name}.md").read_text()
+        assert module.write_report(entries) == page

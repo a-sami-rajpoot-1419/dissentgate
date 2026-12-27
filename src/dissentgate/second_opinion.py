@@ -188,5 +188,6 @@ Kinds of fraud the best network catches and we miss: {kinds}.
 - The network's scores are published by [Toloka](https://huggingface.co/datasets/toloka/CardHistory-Fraud); we did not train it.
 - The benchmark offers these payments for picking models, so its models may look a little better here.
 - Our trees also know earlier confirmed frauds on the card, 30 days late. The network does not get them.
+- The network trained on other cards up to June 2018, the same months it is judged on. Our trees stopped in November 2017. Part of what it adds may be fresher data and not a different way of learning.
 - Payments and fraud are simulated, and one set of {m["frauds"]} frauds gives wide ranges.
 """
