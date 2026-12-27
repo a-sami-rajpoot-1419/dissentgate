@@ -102,7 +102,12 @@ def _sample(pay: Payments, start: str, end: str, seed: int) -> Marks:
 
 
 def _plan(
-    stage: str, hypothesis: str, prepared: Path, rows: int, config: dict[str, Any]
+    stage: str,
+    hypothesis: str,
+    prepared: Path,
+    rows: int,
+    config: dict[str, Any],
+    corrects: str | None = None,
 ) -> RunPlan:
     return RunPlan(
         stage=stage,
@@ -118,6 +123,7 @@ def _plan(
             "no reviewers",
         ],
         model="boosted trees",
+        corrects=corrects,
         config={**config, "seeds": list(SEEDS), "version": history.VERSION},
         seed=SEEDS[0],
         threads=ideas.THREADS,
@@ -246,7 +252,6 @@ def numbers(case: Case, suspicion: Floats, leak: Floats) -> dict[str, Floats]:
     """One number per idea for every training and judged payment."""
     wanted = case.train | case.judge
     recent = np.isfinite(suspicion)
-    rng = np.random.default_rng(case.seed)
     pay = case.pay
     trip = ideas.practice(case, ideas.weave, recent)
     questions = ideas.different_questions(case, recent)
@@ -269,21 +274,20 @@ def numbers(case: Case, suspicion: Floats, leak: Floats) -> dict[str, Floats]:
         "Second Look": ideas.second_look(case, np.nan_to_num(suspicion), wanted),
         SUM: follow(steps.sum(axis=1)),
         SPEED: follow(ideas.dissent(steps)),
-        PLACEBO: rng.random(len(pay)),
+        PLACEBO: ideas.stream(case.seed, 3).random(len(pay)),
     }
 
 
 def _loss(case: Case, full: Small, plain: list[Floats], judged: Marks) -> dict[str, Any]:
     """Loss Ahead against the trees. Both get their own best limit, found on training people."""
     pay, train = case.pay, case.train
-    target, fold = ideas.loss_target(pay), case.fold
+    fold = case.fold
     seen = np.empty((len(pay), 2))
     for k in range(ideas.FOLDS):
         inside, asked = train & (fold != k), train & (fold == k)
-        w = case.weight[inside]
-        model = ideas.trees(full[inside], pay.fraud[inside], w, case.seed)
+        model = ideas.trees(full[inside], pay.fraud[inside], case.weight[inside], case.seed)
         seen[asked, 0] = ideas.chance(model, full[asked])
-        seen[asked, 1] = ideas.loss_model(full[inside], target[inside], w, 0).predict(full[asked])
+        seen[asked, 1] = ideas.chance(ideas.loss_model(case, full, inside, case.seed), full[asked])
     learn = pay.take(train)
     limits = []
     for column in range(2):
@@ -293,14 +297,14 @@ def _loss(case: Case, full: Small, plain: list[Floats], judged: Marks) -> dict[s
         ]
         limits.append(float(LIMITS[int(np.argmin(cost))]))
     now = pay.take(judged)
-    names = (PLAIN, "trees, block at 9.1%", LOSS)
+    names = (PLAIN, "trees, fixed limit", LOSS, f"{LOSS}, fixed limit", "stop nothing")
+    never = np.zeros(len(now), dtype=bool)
     total = {name: np.zeros(len(now)) for name in names}
     for seed, chance in zip(SEEDS, plain, strict=True):
-        ahead = ideas.loss_model(full[train], target[train], case.weight[train], seed)
-        score = ahead.predict(full[judged])
-        for name, stop in zip(
-            names, (chance >= limits[0], chance >= 10 / 110, score >= limits[1]), strict=True
-        ):
+        score = ideas.chance(ideas.loss_model(case, full, train, seed), full[judged])
+        fixed = 10 / 110  # stop when the expected loss is larger than the harm
+        rules = (chance >= limits[0], chance >= fixed, score >= limits[1], score >= fixed, never)
+        for name, stop in zip(names, rules, strict=True):
             total[name] += ideas.replay_cost(now, stop) / len(SEEDS)
     who = np.unique(now.person, return_inverse=True)[1]
     each = {k: np.bincount(who, v) for k, v in total.items()}
@@ -354,16 +358,20 @@ def check(registry: Registry, prepared: Path, folder: Path, half: int) -> None:
     judge = pay.minute >= minutes("2017-01-01")
     train = _sample(pay, "2014-01-01", "2016-12-01", half)
     case = Case(pay, np.asarray(x[mine]), names, train, judge, half)
+    old = [
+        e["run_id"] for e in entries if e["stage"] == CHECK_STAGE and e["config"]["half"] == half
+    ]
     plan = _plan(
         CHECK_STAGE,
         "At least one idea catches fraud that the trees miss, at five false alarms per catch.",
         prepared,
         int(mine.sum()),
         {"half": half, "train": ["2014-01-01", "2016-12-01"], "judge": "2017", "keep": KEEP},
+        old[-1] if old else None,
     )
     with registry.run(plan) as outcome:
-        wanted = train | judge
-        full, suspicion = _with_memory(case, wanted | _near(pay, wanted))
+        # Beliefs follow a card without gaps, so every payment since the start gets a suspicion.
+        full, suspicion = _with_memory(case, pay.minute >= minutes("2013-12-01"))
         added = numbers(case, suspicion, leak)
         print("numbers ready", flush=True)
         judged = judge & counted(pay)
@@ -417,6 +425,12 @@ def check(registry: Registry, prepared: Path, folder: Path, half: int) -> None:
     print({k: v for k, v in loss.items() if k != "resampled"}, flush=True)
 
 
+def check_placebo(gains: list[float]) -> None:
+    """A random number must change nothing. If it does, the round itself is broken."""
+    if abs(float(np.mean(gains))) >= GAIN:
+        raise DataError("a random number moved the result, so this round proves nothing")
+
+
 def combined(entries: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """The verdict on each idea from the latest completed run on each half of the people."""
     runs: dict[int, dict[str, Any]] = {}
@@ -436,6 +450,7 @@ def combined(entries: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     for name in halves[0]["ideas"]:
         rows = [h["ideas"][name] for h in halves]
         result[name] = verdict([r["gain"] for r in rows], [r["resampled_gain"] for r in rows], GAIN)
+    check_placebo(result[PLACEBO]["gains"])
     losses = [h["loss"] for h in halves]
     result[LOSS] = verdict([v["saving"] for v in losses], [v["resampled"] for v in losses], SAVING)
     return result

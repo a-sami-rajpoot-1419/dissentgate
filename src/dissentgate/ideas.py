@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 from numpy.typing import NDArray
-from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
+from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from threadpoolctl import threadpool_limits
 
@@ -30,6 +30,11 @@ PAST = (  # known before the payment itself, so a member can guess the payment f
     "payments 1h,payments 24h,payments 168h,payments 720h,online 24h,online 720h,swiped 72h,"
     "swiped 1440h,chip 72h,chip 1440h,far from home 24h,far from home 168h"
 ).split(",")
+
+
+def stream(seed: int, purpose: int) -> np.random.Generator:
+    """Separate random numbers for each purpose. Two steps that share a stream share a secret."""
+    return np.random.default_rng([seed, purpose])
 
 
 @dataclass(frozen=True)
@@ -143,7 +148,7 @@ def swap(pay: Payments, rng: np.random.Generator, share: float = 0.02) -> tuple[
 
 def practice(case: Case, make: Callable[..., tuple[Payments, Marks]], wanted: Marks) -> Floats:
     """Train on made-up impostors, then ask the same question about real payments."""
-    rng = np.random.default_rng(case.seed)
+    rng = stream(case.seed, 2)
     span = case.pay.minute[case.train]
     learn = case.pay.take(case.pay.minute <= span.max())
     mixed, foreign = make(history.hide_answers(learn), rng)
@@ -169,7 +174,7 @@ def practice(case: Case, make: Callable[..., tuple[Payments, Marks]], wanted: Ma
 
 def different_questions(case: Case, wanted: Marks) -> Floats:
     """How surprising is the way of paying, the place and the size? Will more follow at once?"""
-    pay, rng = case.pay, np.random.default_rng(case.seed)
+    pay, rng = case.pay, stream(case.seed, 1)
     size = np.log1p(np.abs(pay.amount))
     far = np.nan_to_num(case.x[:, case.names.index("km from home")]) > 100
     following = np.r_[(pay.card[1:] == pay.card[:-1]) & (np.diff(pay.minute) <= HOUR), False]
@@ -398,19 +403,15 @@ def loss_target(pay: Payments) -> Floats:
     return np.asarray(costly * (1 + back), dtype=np.float64)
 
 
-def loss_model(x: Small, y: Floats, weight: Floats, seed: int) -> HistGradientBoostingRegressor:
-    model = HistGradientBoostingRegressor(
-        loss="poisson",
-        max_iter=250,
-        max_leaf_nodes=31,
-        learning_rate=0.06,
-        min_samples_leaf=20,
-        l2_regularization=1.0,
-        early_stopping=False,
-        random_state=seed,
-    )
-    with threadpool_limits(THREADS):
-        return model.fit(x, y, sample_weight=weight)
+def loss_model(case: Case, x: Small, rows: Marks, seed: int) -> HistGradientBoostingClassifier:
+    """Trees where a fraud weighs as much as the frauds that would follow it within a week.
+
+    Their odds are then expected frauds ahead against the chance of an honest owner, so the same
+    trees and the same loss as the rival can be used. A model of the count itself was tried first
+    and broke down: its forecasts grew without limit.
+    """
+    weight = np.where(case.pay.fraud == 1, loss_target(case.pay), case.weight)
+    return trees(x[rows], case.pay.fraud[rows], weight[rows], seed)
 
 
 def replay_cost(pay: Payments, stop: Marks) -> NDArray[np.float64]:

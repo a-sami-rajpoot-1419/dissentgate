@@ -257,6 +257,24 @@ def test_a_whole_round_runs_and_gives_a_verdict(
         outcome.metrics = {"fair": True}
     for half in (0, 1):
         signal_check.check(registry, prepared, tmp_path, half)
+    monkeypatch.setattr(signal_check, "check_placebo", lambda gains: None)  # too few frauds here
     verdicts = signal_check.combined(registry.log.verify())
     assert {"Trip or Theft", "Loss Ahead", "Dissent sets the speed"} <= set(verdicts)
     assert {v["verdict"] for v in verdicts.values()} <= {"clear signal", "unclear", "no signal"}
+
+
+def test_a_random_number_knows_nothing_about_the_training_choice() -> None:
+    pay = made_up(200, 200)
+    pay = replace(pay, minute=pay.minute + 700 * DAY)
+    chosen = signal_check._sample(pay, "2012-01-01", "2018-07-01", 0) & (pay.fraud == 0)
+    # With a shared stream every chosen honest payment had a number below 0.1.
+    assert ideas.stream(0, 3).random(len(pay))[chosen].mean() == pytest.approx(0.5, abs=0.05)
+    with pytest.raises(DataError, match="proves nothing"):
+        signal_check.check_placebo([-0.25, -0.19])
+
+
+def test_loss_ahead_stays_a_sensible_number(case: ideas.Case) -> None:
+    pay, model = case.pay, ideas.loss_model(case, case.x, case.train, 0)
+    score = ideas.chance(model, case.x[case.judge])
+    y = pay.fraud[case.judge]
+    assert (score[y == 0] > 10 / 110).mean() < 0.05 < (score[y == 1] > 10 / 110).mean()

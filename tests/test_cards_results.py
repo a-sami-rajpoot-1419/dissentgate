@@ -43,6 +43,7 @@ def test_uncommitted_runs_and_a_used_period_4_are_refused(
     check["uncommitted_changes"] = True
     with pytest.raises(RuntimeError, match="not committed"):
         write_report(changed)
-    used = [*entries, {**entries[-1], "stage": "3-confirm"}]
+    on_cards = [e for e in entries if e["dataset"] == "ieee-cis"][-1]
+    used = [*entries, {**on_cards, "stage": "3-confirm"}]
     with pytest.raises(RuntimeError, match="period 4 was used"):
         write_report(used)
