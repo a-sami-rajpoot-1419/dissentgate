@@ -36,7 +36,9 @@ LOSS, SPEED, SUM = "Loss Ahead", "Dissent sets the speed", "Card Verdict, severa
 LIMITS = np.geomspace(0.001, 0.9, 80)
 
 
-def caught(score: Floats, y: Ints, weight: Floats | None = None) -> tuple[float, float]:
+def caught(
+    score: Floats, y: Ints, weight: Floats | None = None, ratio: int = RATIO
+) -> tuple[float, float]:
     """Share of fraud caught at five false alarms per catch, and the alert line.
 
     The same definition as the benchmark: the lowest line that keeps the promise, ties together.
@@ -44,7 +46,7 @@ def caught(score: Floats, y: Ints, weight: Floats | None = None) -> tuple[float,
     order = np.argsort(-score, kind="stable")
     s, w = score[order], np.ones(len(score)) if weight is None else weight[order]
     hits, alarms = np.cumsum(w * y[order]), np.cumsum(w * (1 - y[order]))
-    fits = np.r_[s[1:] != s[:-1], True] & (hits > 0) & (alarms <= RATIO * hits)
+    fits = np.r_[s[1:] != s[:-1], True] & (hits > 0) & (alarms <= ratio * hits)
     last = np.flatnonzero(fits)
     total = float((y if weight is None else y * weight).sum())
     return (float(hits[last[-1]]) / total, float(s[last[-1]])) if len(last) else (0.0, np.inf)
@@ -64,12 +66,14 @@ def draws(person: Ints, seed: int = 0) -> Floats:
     return times.astype(np.float64)
 
 
-def spread(scores: list[Floats], y: Ints, person: Ints, times: Floats) -> Floats:
+def spread(
+    scores: list[Floats], y: Ints, person: Ints, times: Floats, top_rows: int = TOP
+) -> Floats:
     """Fraud caught in every resample, averaged over seeds."""
     who, total = np.unique(person, return_inverse=True)[1], np.zeros(len(times))
     frauds = times @ np.bincount(who, y, minlength=times.shape[1])
     for score in scores:
-        top = np.argsort(-score, kind="stable")[:TOP]
+        top = np.argsort(-score, kind="stable")[:top_rows]
         s, yes, w = score[top], y[top], who[top]
         ends = np.r_[s[1:] != s[:-1], True]
         for i, drawn in enumerate(times):

@@ -18,6 +18,7 @@ from dissentgate import (
     cards,
     cards_report,
     cards_results,
+    final_exam,
     final_model,
     final_try,
     first_frauds,
@@ -43,9 +44,10 @@ from dissentgate import (
 from dissentgate.datasets import BAF, CARDS, Dataset
 from dissentgate.models import TrainingConfig
 from dissentgate.pipeline import run_synthetic
-from dissentgate.recorder import AppendOnlyLog, RecordError, Registry, check_extends
+from dissentgate.recorder import AppendOnlyLog, RecordError, Registry, TestLooks, check_extends
 
 REGISTRY = Path("experiments/registry.jsonl")
+LOOKS = Path("experiments/test_looks.jsonl")
 RAW = {
     "baf": Path("data/raw/baf/Base.zip"),
     "cards": Path("data/raw/ieee/ieee-fraud-detection.zip"),
@@ -205,11 +207,29 @@ def _history(options: argparse.Namespace) -> int:
         for name, module in pages:
             page = module.write_report(registry.log.verify())
             done = _write(Path(f"docs/results/{name}.md"), page) or done
+        entries = registry.log.verify()
+        if any(
+            e["stage"] == final_exam.STAGE and e["metrics"].get("step") == "exam" for e in entries
+        ):
+            done = (
+                _write(Path("docs/results/final-exam.md"), final_exam.write_report(entries)) or done
+            )
         return done
     if step == "fair-rival":
         signal_check.fair_rival(registry, prepared, raw / "scores")
     elif step == "final-model":
         final_model.run(registry, prepared, raw, Path("artifacts/final-model"), options.step)
+    elif step == "final-exam":
+        final_exam.run(
+            registry,
+            TestLooks(LOOKS),
+            prepared,
+            raw,
+            Path("artifacts/final-model"),
+            Path("artifacts/final-exam"),
+            options.step,
+            options.approved_by,
+        )
     elif step == "final-try":
         final_try.run(registry, prepared, Path("artifacts/final-try/returned"))
     elif step == "second-opinion":
@@ -297,6 +317,9 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser("history-final-try", help="join our trees with our own network")
     final = commands.add_parser("history-final-model", help="rehearse, or train and save the model")
     final.add_argument("step", choices=tuple(final_model.ENDS))
+    exam = commands.add_parser("history-final-exam", help="the one test on the sealed years")
+    exam.add_argument("step", choices=tuple(final_exam.PAPERS))
+    exam.add_argument("--approved-by", default="", help="needed to open the sealed years, once")
     ideas = commands.add_parser("history-check", help="test every idea on one half of the people")
     ideas.add_argument("half", type=int, choices=(0, 1))
     commands.add_parser("history-report", help="write the pages on card histories from the record")

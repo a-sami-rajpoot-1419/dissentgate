@@ -118,10 +118,10 @@ def minutes(day: str) -> int:
     return int((np.datetime64(day) - START) / np.timedelta64(1, "m"))
 
 
-def encode(table: pa.Table, places: dict[str, list[float]]) -> Payments:
+def encode(table: pa.Table, places: dict[str, list[float]], stop: np.datetime64 = SEAL) -> Payments:
     """Text to numbers. The benchmark's helper columns are kept only for judging."""
     when = table["timestamp"].to_numpy().astype("datetime64[m]")
-    if len(when) and when.max() >= SEAL:
+    if len(when) and when.max() >= stop:
         raise DataError("rows from the sealed test period reached the loader")
 
     def text(name: str) -> pa.ChunkedArray:
@@ -162,12 +162,18 @@ def encode(table: pa.Table, places: dict[str, list[float]]) -> Payments:
     )
 
 
-def prepare(raw: Path, prepared: Path) -> None:
-    """Check every fingerprint, drop the sealed period and the years before 2012, and save."""
+def raw_files(raw: Path) -> list[Path]:
+    """The benchmark's files, after checking every fingerprint."""
     files = [raw / f"part-{i:02d}.parquet" for i in range(len(PARTS))]
     for path, wanted in zip([*files, raw / "city_geo.json"], [*PARTS, PLACES_SHA256], strict=True):
         if not path.exists() or file_hash(path) != wanted:
             raise DataError(f"{path} is missing or not the expected version. Get it from {PAGE}")
+    return files
+
+
+def prepare(raw: Path, prepared: Path) -> None:
+    """Check every fingerprint, drop the sealed period and the years before 2012, and save."""
+    files = raw_files(raw)
     table = pq.read_table(
         files,
         filters=(pc.field("split") != "test")
