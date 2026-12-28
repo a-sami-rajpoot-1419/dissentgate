@@ -121,7 +121,7 @@ class ModelBundle:
         return cls(arrays, Policy(**json.loads((folder / FILES[1]).read_text())))
 
 
-def tree_totals(a: Arrays, x: Floats) -> Floats:
+def tree_totals(a: Arrays, x: Floats | NDArray[np.float32]) -> Floats:
     """Add up the leaf each case reaches in every tree."""
     totals = np.empty(len(x), dtype=np.float64)
     for start in range(0, len(x), ROWS_AT_ONCE):

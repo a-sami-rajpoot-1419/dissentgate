@@ -49,9 +49,13 @@ class Case:
     seed: int
 
     @property
-    def fold(self) -> Ints:
+    def fold_of_person(self) -> Ints:
         rng = np.random.default_rng(self.seed)
-        return (rng.permutation(int(self.pay.person.max()) + 1) % FOLDS)[self.pay.person]
+        return np.asarray(rng.permutation(int(self.pay.person.max()) + 1) % FOLDS)
+
+    @property
+    def fold(self) -> Ints:
+        return self.fold_of_person[self.pay.person]
 
     @property
     def weight(self) -> Floats:
@@ -84,15 +88,26 @@ def chance(model: HistGradientBoostingClassifier, x: Small) -> Floats:
 
 
 def kept_out(
-    case: Case, x: Small, y: Ints, wanted: Marks, train: Marks | None = None, rounds: int = 250
+    case: Case,
+    x: Small,
+    y: Ints,
+    wanted: Marks,
+    train: Marks | None = None,
+    rounds: int = 250,
+    fitted: list[HistGradientBoostingClassifier] | None = None,
 ) -> Floats:
-    """Fraud chances from trees that never saw the person. Empty where not wanted."""
+    """Fraud chances from trees that never saw the person. Empty where not wanted.
+
+    The trees are added to `fitted`, for a caller that wants to keep them.
+    """
     result, fold = np.full(len(x), np.nan), case.fold
     train = case.train if train is None else train
     for k in range(FOLDS):
         inside, asked = train & (fold != k), wanted & (fold == k)
         model = trees(x[inside], y[inside], case.weight[inside], case.seed, rounds)
         result[asked] = chance(model, x[asked])
+        if fitted is not None:
+            fitted.append(model)
     return result
 
 
