@@ -136,12 +136,12 @@ def _with_memory(case: Case, wanted: Marks) -> tuple[Small, Floats]:
     return np.column_stack([case.x, history.memory(case.pay, suspicion)]), suspicion
 
 
-def validation_case(pay: Payments, held_out: Marks) -> tuple[Case, Small]:
-    """Everything our trees need to judge the benchmark's validation payments."""
+def whole_case(pay: Payments, judge: Marks, end: str = "2017-12-01") -> tuple[Case, Small]:
+    """Everything our trees need to judge these payments, trained on everyone from 2014 on."""
     x, names = history.facts(pay)
-    train = _sample(pay, "2014-01-01", "2017-12-01", 0)
-    recent = (pay.minute >= minutes("2013-12-01")) & (train | _near(pay, train | held_out))
-    case = Case(pay, x, names, train, held_out, 0)
+    train = _sample(pay, "2014-01-01", end, 0)
+    recent = (pay.minute >= minutes("2013-12-01")) & (train | _near(pay, train | judge))
+    case = Case(pay, x, names, train, judge, 0)
     return case, _with_memory(case, recent)[0]
 
 
@@ -170,7 +170,7 @@ def fair_rival(registry: Registry, prepared: Path, given: Path) -> None:
         {"train": ["2014-01-01", "2017-12-01"], "judge": "the benchmark's validation set"},
     )
     with registry.run(plan) as outcome:
-        case, full = validation_case(pay, held_out)
+        case, full = whole_case(pay, held_out)
         train, judged = case.train, held_out & counted(pay)
         y = pay.fraud[judged]
         ours = []
