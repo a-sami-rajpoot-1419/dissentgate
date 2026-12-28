@@ -40,6 +40,7 @@ RESAMPLES = 300
 # Kaggle gives no answers for its own payments, so the two facts about confirmed fraud are left out.
 USED_MEMORY = MEMORY[:6]
 PLAIN, WITH_MEMORY = "all facts, no memory", "clean facts and memory"
+FILES = {WITH_MEMORY: "entry.csv", PLAIN: "entry-without-memory.csv"}  # the first is the agreed one
 
 TEST = cards.Source(
     {
@@ -74,9 +75,7 @@ def read_test(raw: Path, source: cards.Source = TEST) -> tuple[pa.Table, Ints]:
     return table, order
 
 
-def make_scores(
-    train: pa.Table, later: pa.Table, tuned: TrainingConfig, plain: bool = False
-) -> dict[str, Floats]:
+def make_scores(train: pa.Table, later: pa.Table, tuned: TrainingConfig) -> dict[str, Floats]:
     """Chance of fraud for the later payments: the average log-odds of the five seeds."""
     drop = [n for n in (cards.LABEL, cards.TIME, cards.KEY) if n in later.column_names]
     y = CARDS.labels(train)
@@ -89,17 +88,15 @@ def make_scores(
     encoder = cards.Encoder.fit(whole.slice(0, len(y)))
     x = encoder.transform(whole)
     keep, group, card = clean_columns(encoder.names), card_ids(whole), finer_cards(whole)
-    total = {name: np.zeros(len(x) - len(y)) for name in ((PLAIN,) if plain else ())}
-    total[WITH_MEMORY] = np.zeros(len(x) - len(y))
+    del whole  # as large as the facts themselves
+    total = {name: np.zeros(len(x) - len(y)) for name in (WITH_MEMORY, PLAIN)}
     for seed in SEEDS:
         config = replace(tuned, seed=seed)
         # The same folds as in the recorded study: whole cards are kept out of their own suspicion.
         fold = (np.random.default_rng(seed).permutation(int(group.max()) + 1) % 3)[group]
         recent = remember(card, seconds, fold_scores(x, y, fold, config))
-        versions = {WITH_MEMORY: np.column_stack([x[:, keep], recent])}
-        if plain:
-            versions[PLAIN] = x
-        for name, facts in versions.items():
+        for name in total:
+            facts = x if name == PLAIN else np.column_stack([x[:, keep], recent])
             model = fit_trees(facts[: len(y)], y, config)
             with threadpool_limits(config.threads):
                 total[name] += model.decision_function(facts[len(y) :]) / len(SEEDS)
@@ -183,7 +180,7 @@ def run(
         if step == "rehearse":
             train = pa.concat_tables([parts[p] for p in LEARN])
             later = pa.concat_tables([parts[p] for p in JUDGE])
-            made, y = make_scores(train, later, tuned, plain=True), CARDS.labels(later)
+            made, y = make_scores(train, later, tuned), CARDS.labels(later)
             when, group = later[cards.TIME].to_numpy(), card_ids(later)
             metrics["results"] = {
                 name: {
@@ -200,17 +197,19 @@ def run(
         else:
             table, order = read_test(raw, test)
             train = pa.concat_tables([parts[p] for p in sorted(parts)])
-            chance = make_scores(train, table, tuned)[WITH_MEMORY]
+            made = make_scores(train, table, tuned)
             numbers = np.asarray(table[cards.KEY].to_numpy(), dtype=np.int64)
             folder.mkdir(parents=True, exist_ok=True)
-            path = folder / "entry.csv"
-            path.write_text(entry_file(numbers, chance, order))
-            path.chmod(0o600)
-            metrics |= {
-                "payments": len(order),
-                "average chance": float(chance.mean()),
-                "file_sha256": file_hash(path),
-            }
-            outcome.finding = "Entry file written. Nothing was uploaded."
+            metrics["payments"], metrics["files"] = len(order), {}
+            for name, chance in made.items():
+                path = folder / FILES[name]
+                path.write_text(entry_file(numbers, chance, order))
+                path.chmod(0o600)
+                metrics["files"][FILES[name]] = {
+                    "model": name,
+                    "average chance": float(chance.mean()),
+                    "file_sha256": file_hash(path),
+                }
+            outcome.finding = "Entry files written. Nothing was uploaded."
         outcome.metrics = metrics
     print(outcome.metrics, outcome.finding, flush=True)

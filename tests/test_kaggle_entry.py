@@ -79,7 +79,9 @@ def test_rehearse_then_enter(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     assert made.column_names == ["TransactionID", "isFraud"]
     numbers = made["TransactionID"].to_pylist()
     assert numbers == sorted(numbers, reverse=True) and len(numbers) == 600
-    assert last["metrics"]["file_sha256"] == file_hash(tmp_path / "out" / "entry.csv")
+    assert {name: m["file_sha256"] for name, m in last["metrics"]["files"].items()} == {
+        name: file_hash(tmp_path / "out" / name) for name in kaggle_entry.FILES.values()
+    }
     # The made-up signal is the amount, so the entry must follow it, row by row.
     amount = {int(str(r["TransactionID"])) + 9000: r["TransactionAmt"] for r in make_rows()[0]}
     truth = np.array([amount[n] for n in numbers], dtype=np.float64)
