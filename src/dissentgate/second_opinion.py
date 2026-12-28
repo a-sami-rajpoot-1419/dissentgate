@@ -14,7 +14,7 @@ from typing import Any
 import numpy as np
 
 from dissentgate import history, ideas, signal_check
-from dissentgate.history import Floats, Ints, Marks
+from dissentgate.history import Floats, Ints, Marks, Payments
 from dissentgate.recorder import Registry
 from dissentgate.signal_check import GAIN, SEEDS, SPLIT_SEED, caught, draws, interval, spread, zone
 
@@ -98,6 +98,20 @@ def verdict(result: dict[str, Any]) -> str:
     return found
 
 
+def our_trees(
+    pay: Payments, judge: Marks, judged: Marks, end: str = "2017-12-01"
+) -> tuple[list[Floats], list[Floats]]:
+    """Scores of our five trees and of the three extra copies."""
+    case, full = signal_check.whole_case(pay, judge, end)
+    answers, weight, asked = pay.fraud[case.train], case.weight[case.train], full[judged]
+    told = full[case.train]
+    scores = [
+        ideas.chance(ideas.trees(told, answers, weight, seed), asked)
+        for seed in (*SEEDS, *TWIN_SEEDS)
+    ]
+    return scores[: len(SEEDS)], scores[len(SEEDS) :]
+
+
 def run(registry: Registry, prepared: Path, given: Path) -> None:
     pay, held_out = history.load(prepared)
     plan = signal_check.make_plan(
@@ -109,24 +123,16 @@ def run(registry: Registry, prepared: Path, given: Path) -> None:
         {"judge": "the benchmark's validation set", "copies": list(TWIN_SEEDS), "say": "half each"},
     )
     with registry.run(plan) as outcome:
-        case, full = signal_check.validation_case(pay, held_out)
         judged = held_out & signal_check.counted(pay)
         given_scores = signal_check.published(given, pay.row[judged])
-        answers, weight = pay.fraud[case.train], case.weight[case.train]
-
-        def fit(seeds: tuple[int, ...]) -> list[Floats]:
-            return [
-                ideas.chance(ideas.trees(full[case.train], answers, weight, seed), full[judged])
-                for seed in seeds
-            ]
-
+        ours, copies = our_trees(pay, held_out, judged)
         partners = {
             name: [s for k, s in given_scores.items() if k.startswith(start)]
             for name, start in PARTNERS.items()
         }
         outcome.metrics = compare(
-            fit(SEEDS),
-            {**partners, TWIN: fit(TWIN_SEEDS)},
+            ours,
+            {**partners, TWIN: copies},
             pay.fraud[judged],
             pay.person[judged],
             pay.pattern[judged],
