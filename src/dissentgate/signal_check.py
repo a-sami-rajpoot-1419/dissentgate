@@ -130,19 +130,23 @@ def make_plan(
     )
 
 
-def _with_memory(case: Case, wanted: Marks) -> tuple[Small, Floats]:
+def _with_memory(
+    case: Case, wanted: Marks, fitted: list[Any] | None = None
+) -> tuple[Small, Floats]:
     """The rival: facts plus a memory of how suspicious the card's earlier payments looked."""
-    suspicion = ideas.kept_out(case, case.x, case.pay.fraud, wanted)
+    suspicion = ideas.kept_out(case, case.x, case.pay.fraud, wanted, fitted=fitted)
     return np.column_stack([case.x, history.memory(case.pay, suspicion)]), suspicion
 
 
-def whole_case(pay: Payments, judge: Marks, end: str = "2017-12-01") -> tuple[Case, Small]:
+def whole_case(
+    pay: Payments, judge: Marks, end: str = "2017-12-01", fitted: list[Any] | None = None
+) -> tuple[Case, Small]:
     """Everything our trees need to judge these payments, trained on everyone from 2014 on."""
     x, names = history.facts(pay)
     train = _sample(pay, "2014-01-01", end, 0)
     recent = (pay.minute >= minutes("2013-12-01")) & (train | _near(pay, train | judge))
     case = Case(pay, x, names, train, judge, 0)
-    return case, _with_memory(case, recent)[0]
+    return case, _with_memory(case, recent, fitted)[0]
 
 
 def published(given: Path, row: Ints) -> dict[str, Floats]:
