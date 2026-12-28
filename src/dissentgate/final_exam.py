@@ -60,6 +60,12 @@ TREES, NETWORK = 0.761, 0.850  # published fraud caught on the sealed years
 BACK = 20  # earlier payments of a card whose suspicion the memory can use
 TOP = 80_000  # payments kept for the ranges, about three times the alerts expected
 PROBES, BLOCKED = (11, 12), 13
+PUBLISHED = {  # from the benchmark's page: its best network and its trees
+    "headline": (NETWORK, TREES),
+    "without test payments": (0.753, 0.604),
+    "with blocked-card attempts": (0.936, 0.907),
+    "two false alarms per catch": (0.788, 0.682),
+}
 LATE_ANSWERS, NO_ANSWERS = "answers 30 days late", "no answers from the test years"
 COLUMNS = [
     *("card", "user", "timestamp", "amount", "use_chip", "mcc", "merchant_id", "merchant_city"),
@@ -286,7 +292,7 @@ def write_report(entries: list[dict[str, Any]]) -> str:
     live, prices = m["live"], ours["at our prices"]
 
     def ranged(r: dict[str, Any]) -> str:
-        return f"{r['caught']:.1%} | {r['range'][0]:.1%} to {r['range'][1]:.1%}"
+        return f"**{r['caught']:.1%}** | {r['range'][0]:.1%} to {r['range'][1]:.1%}"
 
     def table(name: str) -> str:
         return "\n".join(
@@ -295,7 +301,7 @@ def write_report(entries: list[dict[str, Any]]) -> str:
         )
 
     seen = "\n".join(
-        f"| {name} | {value:.1%} | {strict['views'][name]:.1%} |"
+        f"| {name} | {value:.1%} | {strict['views'][name]:.1%} | {PUBLISHED[name][0]:.1%} | {PUBLISHED[name][1]:.1%} |"
         for name, value in ours["views"].items()
     )
     before = (
@@ -316,8 +322,8 @@ Fraud caught at five false alarms per catch, among {m["frauds"]:,} frauds:
 
 | | Caught | 95% range |
 |---|---|---|
-| Our model, fraud answers arriving 30 days late | **{ranged(ours)}** |
-| Our model, no fraud answers from the test years | **{ranged(strict)}** |
+| Our model, fraud answers arriving 30 days late | {ranged(ours)} |
+| Our model, no fraud answers from the test years | {ranged(strict)} |
 | Published network, best of the benchmark | {NETWORK:.1%} | not published |
 | Published boosted trees | {TREES:.1%} | not published |
 
@@ -329,8 +335,8 @@ The verdict uses the second line. The published models never get fraud answers f
 
 These are the benchmark's own views.
 
-| View | Answers 30 days late | No answers |
-|---|---|---|
+| View | Answers 30 days late | No answers | Published network | Published trees |
+|---|---|---|---|---|
 {seen}
 
 ## By kind of fraud
@@ -345,7 +351,7 @@ These are the benchmark's own views.
 |---|---|---|---|
 {table("by half year")}
 
-The model was never retrained during these 21 months.
+The model was never retrained during these 21 months. The last period holds January to March 2020 only. We did not measure why the share changes, and trying it with these years is no longer possible as a fresh test.
 
 ## At our prices
 
@@ -363,13 +369,15 @@ The model blocks a payment when its chance of fraud is {block_line():.1%} or mor
 
 - The model file is `{m["fingerprint"]}`, recorded before the exam.
 - The number of payments and frauds matches the published counts.
-- {live["payments"]} payments judged one at a time differ from the batch by at most {live["largest difference"]:.0e}. They took {live["typical ms"]:.0f} ms each, and under {live["slow ms (95 of 100 are faster)"]:.0f} ms for 95 of 100, on a laptop, without network or database.
+- {live["payments"]} payments judged one at a time got the same chances as in the batch (largest difference {live["largest difference"]:.1g}). They took {live["typical ms"]:.0f} ms each, and under {live["slow ms (95 of 100 are faster)"]:.0f} ms for 95 of 100, on a laptop, without network or database.
 - {m["payments at new shop types"]:,} payments were at a type of shop the model had never seen.
 
 ## Limits
 
 - The payments and the fraud are simulated, and the fraud follows known recipes. This does not show that the model works at a real bank.
-- The published numbers come from the benchmark's own page. We did not run those models on these years. The ranges cover the choice of people in our test, not the luck in training their models or ours.
+- The published numbers come from the benchmark's own page. We did not run those models on these years, and did not compare payment by payment. The ranges cover the choice of people in our test, not the luck in training their models or ours, so a small lead over the network should be read with care.
+- Our model also sees three counts about the shop across all cards, and it learned from cards that the benchmark sets aside for validation. The published network reads one card at a time and did not train on those cards.
+- This is one benchmark. The project's own aim calls it a real success only if the method also wins on data never used for development, which has not been tested.
 - The same 2,000 people appear in training and in the exam, so new customers are not well tested.
 - The published counts of fraud by kind were known to us before the exam.
 """
