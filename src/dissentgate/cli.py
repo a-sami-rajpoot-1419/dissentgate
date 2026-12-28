@@ -196,8 +196,10 @@ def _history(options: argparse.Namespace) -> int:
     if step == "report":
         text = signal_check_results.write_report(registry.log.verify())
         done = _write(Path("docs/results/signal-check.md"), text)
-        page = Path("docs/results/second-opinion.md")
-        return done or _write(page, second_opinion.write_report(registry.log.verify()))
+        for name, module in (("second-opinion", second_opinion), ("final-try", final_try)):
+            page = module.write_report(registry.log.verify())
+            done = _write(Path(f"docs/results/{name}.md"), page) or done
+        return done
     if step == "fair-rival":
         signal_check.fair_rival(registry, prepared, raw / "scores")
     elif step == "final-try":
@@ -287,7 +289,7 @@ def main(arguments: list[str] | None = None) -> int:
     commands.add_parser("history-final-try", help="join our trees with our own network")
     ideas = commands.add_parser("history-check", help="test every idea on one half of the people")
     ideas.add_argument("half", type=int, choices=(0, 1))
-    commands.add_parser("history-report", help="write both pages on card histories from the record")
+    commands.add_parser("history-report", help="write the pages on card histories from the record")
     options = parser.parse_args(arguments)
 
     if options.command == "check-record":

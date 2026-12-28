@@ -91,7 +91,11 @@ def test_returned_scores_are_joined_and_judged(
     held_out = np.zeros(len(pay), dtype=bool)
     pq.write_table(pa.table({**vars(pay), "held_out": held_out}), prepared)
     folder.mkdir()
-    notes = {"settings": {"seeds": [0]}, "data": "x", "device": "none"}
+    notes = {
+        "settings": {"seeds": [0], "layers": 6, "width": 256, "window": 128},
+        "data": "x",
+        "device": "none",
+    }
     (folder / "notes.json").write_text(json.dumps(notes))
     network = (helps * truth + rng.normal(size=len(pay)))[judge].astype(np.float32)
     np.save(folder / "network-seed0.npy", network)
@@ -99,6 +103,8 @@ def test_returned_scores_are_joined_and_judged(
     final_try.run(registry, prepared, folder)
     result = registry.log.verify()[-1]
     assert result["status"] == "completed" and result["metrics"]["verdict"] in expected
+    page = final_try.write_report(registry.log.verify())
+    assert result["metrics"]["verdict"].capitalize() in page
     np.save(folder / "network-seed0.npy", network[:-1])
     with pytest.raises(DataError, match="incomplete"):
         final_try.run(registry, prepared, folder)
