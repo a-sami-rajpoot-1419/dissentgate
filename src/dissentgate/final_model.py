@@ -309,6 +309,8 @@ A payment is blocked when its chance of fraud is {block_line():.1%} or more, bec
 | Payments where asking a person would be cheaper, if they are always right | {prices["worth asking"]:.2%} |
 | Average chance given, against the real share of fraud | {prices["average chance"]:.3%} against {prices["real share of fraud"]:.3%} |
 
+The two kinds of fraud that the benchmark leaves out are not counted here, but the model learned from them. That may explain part of the gap in the last row.
+
 ## Is the saved file the tested model?
 
 - The file's scores differ from the training library's by at most {t["file against library"]:.0e}.
