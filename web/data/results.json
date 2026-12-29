@@ -1,0 +1,55 @@
+{
+  "runs": 477,
+  "exam": {
+    "run": "20261228T112320-a11ee2a1",
+    "caught": 0.8689418416801292,
+    "range": [
+      0.8525313925484937,
+      0.8840742070604303
+    ],
+    "caughtWithAnswers": 0.9077140549273021,
+    "rangeWithAnswers": [
+      0.8943336120183737,
+      0.9201922678242994
+    ],
+    "payments": 3004926,
+    "frauds": 4952,
+    "typicalMs": 14.13138899988553,
+    "firstHalfYear": 0.9366840731070496,
+    "lastHalfYear": 0.8404761904761905,
+    "breachedShops": 0.6650717703349283
+  },
+  "voting": {
+    "run": "20261228T091718-d727272e",
+    "alone": 0.890422077922078,
+    "joined": 0.854301948051948
+  },
+  "gate": {
+    "run": "20261229T112323-4492e2a8",
+    "askFrom": 0.031027252696529038,
+    "askTo": 0.6896027210343874,
+    "blockLineWithoutPeople": 0.09090909090909091,
+    "shareAsked": 0.004999700379782758
+  },
+  "copiedByHand": {
+    "kaggle": {
+      "withMemory": {
+        "score": 0.8951,
+        "place": 4549
+      },
+      "withoutMemory": {
+        "score": 0.9111,
+        "place": 3153
+      },
+      "teams": 6351,
+      "source": "https://www.kaggle.com/competitions/ieee-fraud-detection/leaderboard",
+      "copiedOn": "2026-12-29"
+    },
+    "published": {
+      "network": 0.85,
+      "trees": 0.761,
+      "source": "https://huggingface.co/datasets/toloka/CardHistory-Fraud",
+      "copiedOn": "2026-12-28"
+    }
+  }
+}

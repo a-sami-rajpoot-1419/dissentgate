@@ -1,0 +1,20 @@
+.hero { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(2rem, 4vw, 3.5rem); align-items: center; padding-block: clamp(3rem, 7vw, 6rem); }
+.hero h1 span { display: block; color: var(--accent); }
+.hero .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+.hero h1 + p { margin-top: 1.5rem; }
+.strip { border-block: 1px solid var(--line); padding-block: 2.25rem; }
+.strip dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 2rem var(--gap); margin-block: 0; }
+.findings ol { list-style: none; margin: 2.5rem 0 0; padding: 0; }
+.findings li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0.75rem clamp(1.5rem, 5vw, 5rem); padding-block: 1.75rem; border-top: 1px solid var(--line); }
+.answer { font: 600 var(--size-h3) / 1.2 var(--font-heading), sans-serif; color: var(--accent); margin-bottom: 0.4rem; }
+.band { background: var(--panel); }
+.exam { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 2rem clamp(1.5rem, 5vw, 5rem); }
+.exam h2 { margin-bottom: 1rem; }
+.rule h2 { margin-bottom: 1rem; }
+.rule ul { list-style: none; padding: 0; margin: 2.5rem 0 1.5rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem var(--gap); }
+.rule li { display: grid; gap: 0.6rem; align-content: start; color: var(--soft); }
+.columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem clamp(1.5rem, 4vw, 3.5rem); margin-block: 2rem; color: var(--soft); }
+.columns strong { display: block; color: var(--text); }
+@media (max-width: 52rem) {
+  .hero, .exam, .rule ul, .columns, .findings li { grid-template-columns: minmax(0, 1fr); }
+}

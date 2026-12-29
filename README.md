@@ -40,6 +40,12 @@ Ask it about the third fraud on a stolen example card:
 curl -s localhost:8000/v1/judge -H "authorization: Bearer $DISSENTGATE_API_TOKEN" -H 'content-type: application/json' -d '{"story":"stolen","step":6}'
 ```
 
+Start the website beside it, in the same terminal, then open http://localhost:3000/demo:
+
+```bash
+cd web && npm ci && npm run build && DISSENTGATE_API_URL=http://127.0.0.1:8000 npm start
+```
+
 Get the research data (86 MB, [non-commercial licence](docs/data/baf.md)) and rebuild its report:
 
 ```bash
