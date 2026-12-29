@@ -33,7 +33,7 @@ from dissentgate.models import (
     flatten_trees,
     tree_totals,
 )
-from dissentgate.policy import Costs
+from dissentgate.policy import Costs, saved_by_review
 from dissentgate.recorder import Registry, file_hash
 from dissentgate.signal_check import SEEDS, caught, draws, interval, spread
 
@@ -47,12 +47,6 @@ QUEUE = 0.8904  # share caught by the same trees joined in a queue, from the fin
 MARGIN = 0.01  # the final recipe may catch at most this much less
 CHECKED = 20_000  # payments on which the saved file is compared with the training library
 LIVE = 400  # payments that are judged one at a time
-
-
-def block_line() -> float:
-    """Blocking is cheaper than approving once fraud is at least this likely."""
-    cost = Costs()
-    return cost.wrong_block / (cost.wrong_block + cost.missed_fraud)
 
 
 @dataclass(frozen=True)
@@ -153,16 +147,14 @@ def trade_codes(raw: Path, pay: Payments) -> list[int]:
 
 def decisions(p: Floats, y: Ints) -> dict[str, float]:
     """What the agreed prices would do with these chances, if nobody is ever asked."""
-    block, cost = p >= block_line(), Costs()
+    block = p >= Costs().block_line
     return {
         "blocked": float(block.mean()),
         "caught": float(block[y == 1].mean()),
         "false alarms per catch": float(
             (block & (y == 0)).sum() / max((block & (y == 1)).sum(), 1)
         ),
-        "worth asking": float(
-            (np.minimum(p * cost.missed_fraud, (1 - p) * cost.wrong_block) > cost.review).mean()
-        ),
+        "worth asking": float((saved_by_review(p) > 0).mean()),
         "average chance": float(p.mean()),
         "real share of fraud": float(y.mean()),
     }
@@ -299,7 +291,7 @@ The final model itself caught {t["caught"]:.1%} of only {t["judged frauds"]} fra
 
 ## At our prices
 
-A payment is blocked when its chance of fraud is {block_line():.1%} or more, because blocking is then cheaper than approving. In the rehearsal, with nobody asked:
+A payment is blocked when its chance of fraud is {Costs().block_line:.1%} or more, because blocking is then cheaper than approving. In the rehearsal, with nobody asked:
 
 | | |
 |---|---|

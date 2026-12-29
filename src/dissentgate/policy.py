@@ -30,6 +30,18 @@ class Costs:
     wrong_block: float = 10
     review: float = 2
 
+    @property
+    def block_line(self) -> float:
+        """Blocking is cheaper than approving once fraud is at least this likely."""
+        return self.wrong_block / (self.wrong_block + self.missed_fraud)
+
+
+def saved_by_review(chance: Floats) -> Floats:
+    """Expected saving of asking a person who is right, against the cheaper automatic action."""
+    cost = Costs()
+    mistake = np.minimum(chance * cost.missed_fraud, (1 - chance) * cost.wrong_block)
+    return np.asarray(mistake - cost.review, dtype=np.float64)
+
 
 @dataclass(frozen=True)
 class Policy:
@@ -43,9 +55,7 @@ class Policy:
             raise ValueError("capacity must be between 0 and 1")
         if not np.isfinite(scores).all():
             raise ValueError("cut-offs cannot be set from missing scores")
-        # Blocking is cheaper than approving once fraud is at least this likely.
-        block_at = costs.wrong_block / (costs.wrong_block + costs.missed_fraud)
-        return cls(block_at, float(np.quantile(scores.std(axis=1), 1 - capacity)))
+        return cls(costs.block_line, float(np.quantile(scores.std(axis=1), 1 - capacity)))
 
     def decide(self, scores: Floats) -> Ints:
         """One action per row. A missing score always means review, never approval."""

@@ -31,6 +31,7 @@ from dissentgate import (
     last_round_results,
     members,
     memory_cause,
+    review_line,
     rolling,
     second_opinion,
     signal_check,
@@ -234,6 +235,8 @@ def _history(options: argparse.Namespace) -> int:
             options.step,
             options.approved_by,
         )
+    elif step == "review-line":
+        review_line.run(registry, prepared, Path("artifacts/final-exam/practice.npz"))
     elif step == "final-try":
         final_try.run(registry, prepared, Path("artifacts/final-try/returned"))
     elif step == "second-opinion":
@@ -325,6 +328,7 @@ def main(arguments: list[str] | None = None) -> int:
     exam = commands.add_parser("history-final-exam", help="the one test on the sealed years")
     exam.add_argument("step", choices=tuple(final_exam.PAPERS))
     exam.add_argument("--approved-by", default="", help="needed to open the sealed years, once")
+    commands.add_parser("history-review-line", help="set when the live model asks a person")
     entry = commands.add_parser("kaggle-entry", help="rehearse, or write the file for Kaggle")
     entry.add_argument("step", choices=("rehearse", "enter"))
     entry.add_argument("--approved-by", required=True, help="who opened the reserved periods")

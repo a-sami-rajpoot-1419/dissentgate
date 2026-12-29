@@ -10,6 +10,7 @@ from dissentgate.baf import DataError
 from dissentgate.final_model import CardModel
 from dissentgate.history import Payments, minutes
 from dissentgate.models import BundleError
+from dissentgate.policy import Costs
 from dissentgate.recorder import Registry
 from test_history import made_up
 
@@ -123,6 +124,6 @@ def test_shop_types_come_from_the_open_years_only(
 def test_the_block_line_follows_from_the_prices() -> None:
     p, y = np.array([0.05, 0.10, 0.9, 0.95]), np.array([0, 0, 1, 1])
     result = final_model.decisions(p, y)
-    assert final_model.block_line() == pytest.approx(10 / 110)
+    assert Costs().block_line == pytest.approx(10 / 110)
     assert result["blocked"] == 0.75 and result["caught"] == 1
     assert result["false alarms per catch"] == 0.5 and result["worth asking"] == 0.5

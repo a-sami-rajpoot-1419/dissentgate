@@ -20,8 +20,9 @@ import pyarrow.parquet as pq
 
 from dissentgate import history, signal_check
 from dissentgate.baf import DataError
-from dissentgate.final_model import LIVE, CardModel, block_line, decisions, one_at_a_time
+from dissentgate.final_model import LIVE, CardModel, decisions, one_at_a_time
 from dissentgate.history import DAY, LATE, Floats, Ints, Marks, Payments, Small, minutes
+from dissentgate.policy import Costs
 from dissentgate.recorder import Registry, TestLooks
 from dissentgate.signal_check import caught, draws, interval, spread
 
@@ -355,7 +356,7 @@ The model was never retrained during these 21 months. The last period holds Janu
 
 ## At our prices
 
-The model blocks a payment when its chance of fraud is {block_line():.1%} or more. This line was fixed before the exam. With answers 30 days late, and nobody asked:
+The model blocks a payment when its chance of fraud is {Costs().block_line:.1%} or more. This line was fixed before the exam. With answers 30 days late, and nobody asked:
 
 | | |
 |---|---|
