@@ -20,16 +20,24 @@ Train three small models on made-up payments, evaluate them and save them:
 uv run dissentgate synthetic-run
 ```
 
-The last two lines it prints are settings. Put them in `.env`, then start the scoring service:
+Run the final model as a service. The build downloads the [released files](https://github.com/a-sami-rajpoot-1419/dissentgate/releases/tag/model-v1) and stops if a fingerprint differs:
 
 ```bash
-uv run --env-file .env uvicorn --factory dissentgate.api:create_app
+docker build -t dissentgate .
 ```
 
-Send it a case with eight values (use `null` for a missing one):
+```bash
+export DISSENTGATE_API_TOKEN=$(python3 -c "import secrets; print(secrets.token_urlsafe(32))")
+```
 
 ```bash
-curl -s localhost:8000/v1/score -H 'content-type: application/json' -d '{"features":[0.2,-1,0.5,null,1.1,0,0,0.3]}'
+docker run --rm -d -p 127.0.0.1:8000:8000 -e DISSENTGATE_API_TOKEN dissentgate
+```
+
+Ask it about the third fraud on a stolen example card:
+
+```bash
+curl -s localhost:8000/v1/judge -H "authorization: Bearer $DISSENTGATE_API_TOKEN" -H 'content-type: application/json' -d '{"story":"stolen","step":6}'
 ```
 
 Get the research data (86 MB, [non-commercial licence](docs/data/baf.md)) and rebuild its report:
@@ -91,11 +99,11 @@ The current rule is an equal average plus a disagreement check. It is a baseline
 | Models and safe model files | `src/dissentgate/models.py` |
 | Decision rule and costs | `src/dissentgate/policy.py` |
 | Measures | `src/dissentgate/metrics.py` |
-| Scoring service | `src/dissentgate/api.py` |
+| Final model as it runs live, example cards, service | `src/dissentgate/card_model.py`, `stories.py`, `api.py` |
 
 ## Not there yet
 
-Rate limits, sign-in, the database, the review queue and the final website design come in stage 6. **Do not put the service on the public internet before then.**
+The website, the full research documents and the public deployment are being built. The plan is in [DECISIONS.md](docs/DECISIONS.md).
 
 ## Read more
 

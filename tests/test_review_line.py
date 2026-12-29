@@ -1,8 +1,11 @@
+from pathlib import Path
+
 import numpy as np
 import pytest
 
-from dissentgate import review_line
-from dissentgate.policy import saved_by_review
+from dissentgate import card_model, review_line
+from dissentgate.policy import Action, saved_by_review
+from dissentgate.recorder import AppendOnlyLog
 
 
 def test_at_most_the_allowed_share_is_asked() -> None:
@@ -21,3 +24,19 @@ def test_costs_follow_the_prices() -> None:
     assert review_line.outcome_of(chance, y, asked, 1.0) == {"cost per 1,000": 1000.0, "caught": 1}
     careless = review_line.outcome_of(chance, y, asked, 0.9)
     assert careless["cost per 1,000"] == pytest.approx(1000 * (2 + 10 + 2 + 1) / 4)
+
+
+def test_the_live_line_is_the_recorded_one() -> None:
+    record = AppendOnlyLog(Path("experiments/registry.jsonl")).verify()
+    metrics = [e["metrics"] for e in record if e["stage"] == review_line.REVIEW_STAGE][-1]
+    assert metrics["ask when a review saves more than"] == card_model.REVIEW_OVER
+    assert card_model.decide(metrics["chance asked, lowest"]) is Action.REVIEW
+    assert card_model.decide(metrics["chance asked, highest"]) is Action.REVIEW
+
+
+@pytest.mark.parametrize(
+    ("chance", "action"),
+    [(0.001, Action.APPROVE), (0.2, Action.REVIEW), (0.95, Action.BLOCK), (np.nan, Action.REVIEW)],
+)
+def test_every_chance_gets_one_action(chance: float, action: Action) -> None:
+    assert card_model.decide(chance) is action

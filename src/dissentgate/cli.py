@@ -18,6 +18,7 @@ from dissentgate import (
     cards,
     cards_report,
     cards_results,
+    demo_cards,
     final_exam,
     final_model,
     final_try,
@@ -25,7 +26,7 @@ from dissentgate import (
     first_frauds_results,
     health,
     health_results,
-    history,
+    history_files,
     kaggle_entry,
     last_round,
     last_round_results,
@@ -194,11 +195,15 @@ def _history(options: argparse.Namespace) -> int:
     raw, prepared = HISTORY
     step = options.command.removeprefix("history-")
     if step == "prepare":
-        history.prepare(raw, prepared)
+        history_files.prepare(raw, prepared)
         print(f"Checked and saved {prepared}, without the sealed test years")
         return 0
     if step == "final-export":
         final_try.export(prepared, Path("artifacts/final-try"))
+        return 0
+    if step == "demo-cards":
+        models = Path("artifacts/final-model/train")
+        print(demo_cards.export(prepared, raw, models, Path("artifacts/demo-cards")))
         return 0
     registry = Registry(REGISTRY, Path.cwd())
     if step == "report":
@@ -328,6 +333,7 @@ def main(arguments: list[str] | None = None) -> int:
     exam = commands.add_parser("history-final-exam", help="the one test on the sealed years")
     exam.add_argument("step", choices=tuple(final_exam.PAPERS))
     exam.add_argument("--approved-by", default="", help="needed to open the sealed years, once")
+    commands.add_parser("history-demo-cards", help="save the example cards of the live demo")
     commands.add_parser("history-review-line", help="set when the live model asks a person")
     entry = commands.add_parser("kaggle-entry", help="rehearse, or write the file for Kaggle")
     entry.add_argument("step", choices=("rehearse", "enter"))
@@ -403,6 +409,5 @@ def main(arguments: list[str] | None = None) -> int:
     print("Made-up data. These numbers only show that the pipeline works.")
     print(json.dumps(last["metrics"]["test"], indent=2))
     print(f"{last['seconds']} s, peak memory {last['peak_memory_mb']} MB")
-    print(f"DISSENTGATE_BUNDLE_DIR={options.output}")
-    print(f"DISSENTGATE_BUNDLE_HASH={fingerprint}")
+    print(f"Model files: {options.output}, fingerprint {fingerprint}")
     return 0

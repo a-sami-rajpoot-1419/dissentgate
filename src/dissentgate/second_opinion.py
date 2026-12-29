@@ -13,7 +13,7 @@ from typing import Any
 
 import numpy as np
 
-from dissentgate import history, ideas, signal_check
+from dissentgate import history, history_files, ideas, signal_check
 from dissentgate.history import Floats, Ints, Marks, Payments
 from dissentgate.recorder import Registry
 from dissentgate.signal_check import GAIN, SEEDS, SPLIT_SEED, caught, draws, interval, spread, zone
@@ -113,7 +113,7 @@ def our_trees(
 
 
 def run(registry: Registry, prepared: Path, given: Path) -> None:
-    pay, held_out = history.load(prepared)
+    pay, held_out = history_files.load(prepared)
     plan = signal_check.make_plan(
         STAGE,
         f"The best network adds at least {GAIN:.0%} of the fraud to our trees, beyond luck and "

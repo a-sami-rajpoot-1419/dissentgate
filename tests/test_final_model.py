@@ -5,13 +5,13 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from dissentgate import final_model, history, ideas
+from dissentgate import card_model, final_model, history, history_files, ideas
 from dissentgate.baf import DataError
-from dissentgate.final_model import CardModel
+from dissentgate.card_model import CardModel
 from dissentgate.history import Payments, minutes
-from dissentgate.models import BundleError
 from dissentgate.policy import Costs
 from dissentgate.recorder import Registry
+from dissentgate.trees import BundleError
 from test_history import made_up
 
 ENDS = {
@@ -62,9 +62,7 @@ def test_the_page_needs_both_runs(done: tuple[list[dict], Path]) -> None:
 def test_a_changed_file_is_refused(done: tuple[list[dict], Path], tmp_path: Path) -> None:
     mark = done[0][-1]["metrics"]["fingerprint"]
     model = CardModel.load(done[1] / "train", mark)
-    assert model.save(tmp_path) != "" and CardModel.load(
-        tmp_path, final_model.fingerprint(tmp_path)
-    )
+    assert model.save(tmp_path) != "" and CardModel.load(tmp_path, card_model.fingerprint(tmp_path))
     about = tmp_path / "about.json"
     about.write_text(about.read_text().replace("amount", "amounts"))
     with pytest.raises(BundleError, match="fingerprint"):
@@ -112,7 +110,7 @@ def test_shop_types_come_from_the_open_years_only(
         }
     )
     pq.write_table(table, tmp_path / "part-00.parquet")
-    monkeypatch.setattr(history, "PARTS", ("one",))
+    monkeypatch.setattr(history_files, "PARTS", ("one",))
     three = pay.take(np.arange(3))
     right = Payments(**{**vars(three), "trade": np.array([1, 0, 1])})
     assert final_model.trade_codes(tmp_path, right) == [4829, 5411]

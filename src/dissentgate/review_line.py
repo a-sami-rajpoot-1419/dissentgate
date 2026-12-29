@@ -12,7 +12,7 @@ from typing import Any
 
 import numpy as np
 
-from dissentgate import history, signal_check
+from dissentgate import history_files, signal_check
 from dissentgate.baf import DataError
 from dissentgate.final_exam import LATE_ANSWERS, PAPERS, STAGE
 from dissentgate.history import Floats, Ints, Marks, minutes
@@ -43,7 +43,7 @@ def outcome_of(chance: Floats, y: Ints, asked: Marks, right: float) -> dict[str,
 
 
 def run(registry: Registry, prepared: Path, scores: Path) -> None:
-    pay, _ = history.load(prepared)
+    pay, _ = history_files.load(prepared)
     paper = PAPERS["practice"]
     now = pay.take((pay.minute >= minutes(paper.start)) & (pay.minute < minutes(paper.stop)))
     plan = signal_check.make_plan(

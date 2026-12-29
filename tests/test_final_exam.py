@@ -7,7 +7,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from dissentgate import final_exam, final_model, history, ideas
+from dissentgate import final_exam, final_model, history, history_files, ideas
 from dissentgate.baf import DataError
 from dissentgate.final_exam import LATE_ANSWERS, NO_ANSWERS, Paper
 from dissentgate.history import Payments, minutes
@@ -57,7 +57,7 @@ def taken(tmp_path_factory: pytest.TempPathFactory) -> tuple[list[dict], Path, P
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(ideas, "THREADS", 2)
         patch.setattr(history, "SEAL", np.datetime64(seal))
-        patch.setattr(history, "raw_files", lambda raw: [raw / "raw.parquet"])
+        patch.setattr(history_files, "raw_files", lambda raw: [raw / "raw.parquet"])
         patch.setattr(final_model, "ENDS", {"train": ("2017-06-01", "2017-06-01", seal)})
         patch.setattr(final_model, "LIVE", 20)
         patch.setattr(final_exam, "LIVE", 60)
@@ -107,7 +107,7 @@ def test_the_past_must_be_the_one_the_model_learned_from(
     taken: tuple[list[dict], Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(history, "SEAL", np.datetime64("2017-07-01"))
-    pay, _ = history.load(taken[2])
+    pay, _ = history_files.load(taken[2])
     final_exam.same_past(pay, taken[2])
     pay = replace(pay, amount=pay.amount + 1)
     with pytest.raises(DataError, match="differ"):
