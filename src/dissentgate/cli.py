@@ -30,6 +30,7 @@ from dissentgate import (
     last_round,
     last_round_results,
     members,
+    memory_cause,
     rolling,
     second_opinion,
     signal_check,
@@ -153,6 +154,8 @@ def _research(options: argparse.Namespace) -> int:
         card_memory.memory_scores(registry, parts, tuned, folder)
     elif step == "memory-cost":
         card_memory.costs(registry, parts, folder)
+    elif step == "memory-cause":
+        memory_cause.run(registry, parts, stage2.tuned_config(entries, source=source), folder)
     elif step == "witnesses":
         witnesses.make_scores(registry, parts, stage2.tuned_config(entries, source=source), folder)
     elif step == "witnesses-compare":
@@ -308,6 +311,7 @@ def main(arguments: list[str] | None = None) -> int:
         "cause": "test whether the trees recognise cards, with whole cards kept out",
         "memory": "train the trees on clean facts and on a memory of each card",
         "memory-cost": "what clean facts and card memory cost against the best trees",
+        "memory-cause": "find out why card memory won here and lost on Kaggle",
     }.items():
         commands.add_parser(f"cards-{step}", help=what)
     commands.add_parser("history-prepare", help="check the card histories, drop the test years")
