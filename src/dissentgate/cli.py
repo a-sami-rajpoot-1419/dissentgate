@@ -26,6 +26,7 @@ from dissentgate import (
     health,
     health_results,
     history,
+    kaggle_entry,
     last_round,
     last_round_results,
     members,
@@ -320,6 +321,9 @@ def main(arguments: list[str] | None = None) -> int:
     exam = commands.add_parser("history-final-exam", help="the one test on the sealed years")
     exam.add_argument("step", choices=tuple(final_exam.PAPERS))
     exam.add_argument("--approved-by", default="", help="needed to open the sealed years, once")
+    entry = commands.add_parser("kaggle-entry", help="rehearse, or write the file for Kaggle")
+    entry.add_argument("step", choices=("rehearse", "enter"))
+    entry.add_argument("--approved-by", required=True, help="who opened the reserved periods")
     ideas = commands.add_parser("history-check", help="test every idea on one half of the people")
     ideas.add_argument("half", type=int, choices=(0, 1))
     commands.add_parser("history-report", help="write the pages on card histories from the record")
@@ -359,6 +363,22 @@ def main(arguments: list[str] | None = None) -> int:
     if options.command == "witnesses-report":
         entries = AppendOnlyLog(REGISTRY).verify()
         return _write(Path("docs/results/witnesses.md"), witnesses_results.write_report(entries))
+
+    if options.command == "kaggle-entry":
+        try:
+            kaggle_entry.run(
+                Registry(REGISTRY, Path.cwd()),
+                TestLooks(LOOKS),
+                PREPARED["cards"],
+                RAW["cards"],
+                Path("artifacts/kaggle-entry"),
+                options.step,
+                options.approved_by,
+            )
+        except baf.DataError as error:
+            print(f"Data problem: {error}", file=sys.stderr)
+            return 1
+        return 0
 
     if options.command.startswith(("baf-", "cards-", "history-")):
         try:

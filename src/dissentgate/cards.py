@@ -172,6 +172,23 @@ def load_test(
     return _read(path, ("test",), source)["test"]
 
 
+def load_everything(
+    path: Path,
+    looks: TestLooks,
+    *,
+    approved_by: str,
+    reason: str,
+    version: str,
+    source: Source = BASE,
+) -> dict[int, pa.Table]:
+    """Every period, the gap and the test period included. Uses up one of the three looks."""
+    looks.open(
+        dataset="ieee-cis", sealed=False, approved_by=approved_by, reason=reason, version=version
+    )
+    _read(path, (), source)  # checks the file
+    return {p: pq.read_table(path, filters=[(TIME, "=", p)]) for p in PERIODS}
+
+
 def period_sizes(path: Path) -> dict[int, int]:
     """Rows per period, from the period column alone."""
     counts = pq.read_table(path, columns=[TIME])[TIME].value_counts().to_pylist()
