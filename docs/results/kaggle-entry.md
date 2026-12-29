@@ -25,7 +25,7 @@ The final ranking uses the private score, from about 80% of the hidden payments.
 ## What it shows
 
 - **Card memory, as entered here, does not help on this data.** It lost in the rehearsal and again on Kaggle, by about the same amount. In our [earlier tests](card-memory.md) it cut costs by 10% to 12%, but there it also knew which cards had confirmed fraud in the period before, and there was no gap before the test.
-- **The cause is not known.** The entry differs from the trees without memory in three ways at once: memory was added, facts that name a card were removed, and the two facts about confirmed fraud were missing.
+- **The main cause was found afterwards.** A [separate test](memory-cause.md) on data already used points to the missing fresh fraud answers first, and to the removed facts that name a card second.
 - **The rehearsal warned us correctly.** It picked the same winner before any Kaggle score existed.
 
 ## How it was made
