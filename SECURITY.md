@@ -17,4 +17,4 @@ This is a small research project with one maintainer, so there is no promised re
 
 The latest code on `main`. Older commits are not fixed.
 
-The scoring service has no sign-in or rate limits yet and is not meant for the public internet. That is a [known gap](README.md#not-there-yet), not a new finding.
+The model service has no limit per visitor yet and is not online. That is a [known gap](docs/DEPLOYMENT.md#before-launch), not a new finding.

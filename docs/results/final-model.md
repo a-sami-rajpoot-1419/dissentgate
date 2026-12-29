@@ -41,7 +41,7 @@ The two kinds of fraud that the benchmark leaves out are not counted here, but t
 
 - The file's scores differ from the training library's by at most 4e-16.
 - 341 payments were judged one at a time, from the card's own past and without answers younger than 30 days. The largest difference from the batch scores is 4e-16.
-- **Speed:** 12 ms for a typical payment, and under 25 ms for 95 of 100, on a laptop. This includes working out the facts, and leaves out the network and the database.
+- **Speed:** 13 ms for a typical payment, and under 28 ms for 95 of 100, on a laptop. This includes working out the facts, and leaves out the network and the database.
 
 ## Limits
 

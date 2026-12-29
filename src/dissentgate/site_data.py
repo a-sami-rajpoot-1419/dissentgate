@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from dissentgate import research_story
+from dissentgate import benchmarks, research_story
 from dissentgate.final_exam import LATE_ANSWERS, NETWORK, NO_ANSWERS, TREES
 from dissentgate.history import PAGE
 from dissentgate.policy import Costs
@@ -76,10 +76,12 @@ def collect(entries: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def files(entries: list[dict[str, Any]]) -> dict[Path, str]:
-    """Everything the website and docs/METHODS.md take from the record."""
+    """Everything the website and the generated documents take from the record."""
+    site = collect(entries)
     story = research_story.collect(entries, COPIED)
     return {
-        SITE_FILE: json.dumps(collect(entries), indent=2) + "\n",
+        SITE_FILE: json.dumps(site, indent=2) + "\n",
         research_story.SITE_FILE: json.dumps(story, indent=2) + "\n",
         research_story.METHODS_PAGE: research_story.methods_page(story),
+        benchmarks.PAGE: benchmarks.page(site),
     }

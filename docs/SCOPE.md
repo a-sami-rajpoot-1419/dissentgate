@@ -3,6 +3,14 @@
 **Status:** approved by the owner on 23 December 2026.
 Changes are recorded in [DECISIONS.md](DECISIONS.md).
 
+> **How it turned out, 29 December 2026.** This page is the original plan, kept so that anyone can compare it with the result.
+>
+> - **Voting between models did not earn its place.** The final model is one kind of model with a memory of the card.
+> - **Level 3 was not reached.** No combining method was frozen, so the sealed Elliptic dataset was never opened.
+> - **There is no database, sign-in or shared review queue.** The demo shows simulated example cards and stores nothing. This replaces the database and queue in sections 1, 8 and 12.
+>
+> Results are in the [report](REPORT.md), and today's design is in [Architecture](ARCHITECTURE.md).
+
 ## 1. What we are building
 
 An open tool that takes the fraud scores of several models and chooses one action: **approve, block, or ask a person**.
