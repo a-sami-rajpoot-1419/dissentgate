@@ -104,7 +104,8 @@ def write_report(parts: dict[str, pa.Table], sizes: dict[int, int], source: card
             f"({identity.size:,} bytes), {source.rows:,} payments",
             f"- **SHA-256:** `{payments.sha256}` and `{identity.sha256}`",
             "- **Real or not:** real online card payments. Most columns have hidden meanings.",
-            "- Kaggle's own test files have no answers, so they are not used.",
+            "- Kaggle's own test files have no answers. They were used once, as input for a "
+            "[late entry](../results/kaggle-entry.md).",
             "",
             "## Split",
             "",
