@@ -1,19 +1,16 @@
 [project]
 name = "dissentgate"
 version = "0.0.1"
-description = "Decide when agreement between models is enough to act, and when to ask a person."
+description = "Approve, block or ask a person: fraud decisions from a card's history, with every experiment recorded."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
+# What the live service needs. Training and evaluation add the "research" group below.
 dependencies = [
   "fastapi>=0.115",
   "numpy>=2.0",
-  "pyarrow>=27.0",
   "pydantic>=2.9",
-  "scikit-learn>=1.10",
-  "scipy>=1.14",
-  "threadpoolctl>=3.5",
   "uvicorn>=0.30",
 ]
 
@@ -21,7 +18,13 @@ dependencies = [
 dissentgate = "dissentgate.cli:main"
 
 [dependency-groups]
+research = ["pyarrow>=27.0", "scikit-learn>=1.10", "scipy>=1.14", "threadpoolctl>=3.5"]
 dev = ["httpx>=0.27", "mypy>=1.11", "pip-audit>=2.7", "pytest>=8", "ruff>=0.6"]
+
+[tool.uv]
+default-groups = ["dev", "research"]
+# A harmful release is usually found and removed within days.
+exclude-newer = "7 days"
 
 [build-system]
 requires = ["hatchling"]

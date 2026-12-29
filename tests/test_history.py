@@ -6,7 +6,14 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from dissentgate import history, ideas, second_opinion, signal_check, signal_check_results
+from dissentgate import (
+    history,
+    history_files,
+    ideas,
+    second_opinion,
+    signal_check,
+    signal_check_results,
+)
 from dissentgate.baf import DataError
 from dissentgate.history import DAY, HOUR, LATE, Payments
 from dissentgate.recorder import Registry
@@ -102,7 +109,7 @@ def test_the_sealed_years_are_refused() -> None:
         "merchant_city": ["X"],
     }
     with pytest.raises(DataError, match="sealed"):
-        history.encode(pa.table(row), {})
+        history_files.encode(pa.table(row), {})
 
 
 def test_belief_rises_with_evidence_and_fades_with_time() -> None:

@@ -9,10 +9,8 @@ payment does not have, so here their log-odds are averaged. The rules are in doc
 
 from __future__ import annotations
 
-import hashlib
 import json
 import time
-from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -22,23 +20,17 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 from threadpoolctl import threadpool_limits
 
-from dissentgate import history, ideas, signal_check
+from dissentgate import history, history_files, ideas, signal_check
 from dissentgate.baf import DataError
+from dissentgate.card_model import BACK, FILES, CardModel, known_now
 from dissentgate.history import Floats, Ints, Payments, Small, minutes
-from dissentgate.models import (
-    Arrays,
-    BundleError,
-    _sigmoid,
-    check_trees,
-    flatten_trees,
-    tree_totals,
-)
-from dissentgate.policy import Costs
-from dissentgate.recorder import Registry, file_hash
+from dissentgate.models import flatten_trees
+from dissentgate.policy import Costs, saved_by_review
+from dissentgate.recorder import Registry
 from dissentgate.signal_check import SEEDS, caught, draws, interval, spread
+from dissentgate.trees import sigmoid
 
 STAGE = "final-model"
-FILES = ("trees.npz", "about.json")
 ENDS = {  # step: end of the training answers, start and end of the payments it is checked on
     "rehearse": ("2016-12-01", "2017-01-01", "2018-01-01"),
     "train": ("2018-06-01", "2018-06-01", "2018-07-01"),
@@ -49,97 +41,13 @@ CHECKED = 20_000  # payments on which the saved file is compared with the traini
 LIVE = 400  # payments that are judged one at a time
 
 
-def block_line() -> float:
-    """Blocking is cheaper than approving once fraud is at least this likely."""
-    cost = Costs()
-    return cost.wrong_block / (cost.wrong_block + cost.missed_fraud)
-
-
-@dataclass(frozen=True)
-class CardModel:
-    first: list[Arrays]
-    second: list[Arrays]
-    fold: Ints  # for each known person, the first trees that never saw them
-    names: list[str]
-    trades: list[int]  # the shop-type code behind each number the trees know
-
-    def suspicion(self, x: Small, person: Ints) -> Floats:
-        """First look. A new person was seen by none of the trees, so any of them will do."""
-        known = person < len(self.fold)
-        fold = np.where(known, self.fold[np.where(known, person, 0)], person % ideas.FOLDS)
-        result = np.empty(len(x))
-        for k, trees in enumerate(self.first):
-            asked = fold == k
-            result[asked] = _sigmoid(tree_totals(trees, x[asked]))
-        return result
-
-    def chance(self, full: Small) -> Floats:
-        """Chance of fraud, from facts and memory."""
-        return _sigmoid(np.stack([tree_totals(trees, full) for trees in self.second]).mean(axis=0))
-
-    def judge(self, card: Payments, shop: Small, earlier: Floats) -> tuple[float, float]:
-        """Judge the last payment of one card. Returns the chance of fraud and its suspicion.
-
-        `card` holds the card's payments up to now, `shop` the three facts about the shop's last
-        day, and `earlier` the suspicion of every payment before this one.
-        """
-        x, names = history.facts(card)
-        if names != self.names:
-            raise BundleError("the facts are not the ones the model was trained on")
-        now = x[-1:].copy()
-        now[0, -len(history.SHOP) :] = shop
-        past = history.memory(card, np.r_[earlier, np.nan])[-1:]
-        chance = self.chance(np.column_stack([now, past]))
-        return float(chance[0]), float(self.suspicion(now, card.person[-1:])[0])
-
-    def save(self, folder: Path) -> str:
-        """Write plain numbers and return the fingerprint needed to load them."""
-        folder.mkdir(parents=True, exist_ok=True)
-        arrays = {
-            f"{part}{i}/{name}": value
-            for part, models in (("first", self.first), ("second", self.second))
-            for i, model in enumerate(models)
-            for name, value in model.items()
-        }
-        np.savez_compressed(folder / FILES[0], fold=self.fold, **arrays)  # type: ignore[arg-type]
-        about = {"names": self.names, "trades": self.trades}
-        (folder / FILES[1]).write_text(json.dumps(about, indent=1))
-        return fingerprint(folder)
-
-    @classmethod
-    def load(cls, folder: Path, expected: str) -> CardModel:
-        """Load the files only if they are exactly the recorded ones."""
-        if fingerprint(folder) != expected:
-            raise BundleError(f"{folder}: files do not match the recorded fingerprint")
-        about = json.loads((folder / FILES[1]).read_text())
-        with np.load(folder / FILES[0], allow_pickle=False) as stored:
-            arrays = {name: stored[name] for name in stored.files}
-        width = {"first": len(about["names"]), "second": len(about["names"]) + 3}
-        parts: dict[str, list[Arrays]] = {}
-        for part, count in (("first", ideas.FOLDS), ("second", len(SEEDS))):
-            parts[part] = []
-            for i in range(count):
-                start = f"{part}{i}/"
-                model = {k.removeprefix(start): v for k, v in arrays.items() if k.startswith(start)}
-                check_trees({**model, "fill": np.zeros(width[part])})
-                parts[part].append(model)
-        return cls(parts["first"], parts["second"], arrays["fold"], **about)
-
-
-def fingerprint(folder: Path) -> str:
-    missing = [name for name in FILES if not (folder / name).is_file()]
-    if missing:
-        raise BundleError(f"{folder}: missing {', '.join(missing)}")
-    return hashlib.sha256("".join(file_hash(folder / name) for name in FILES).encode()).hexdigest()
-
-
 def trade_codes(raw: Path, pay: Payments) -> list[int]:
     """The real shop-type codes behind the numbers in the prepared file, checked by counting.
 
     The sealed test period is left out while reading, exactly as when the file was prepared.
     """
     codes = pq.read_table(
-        [raw / f"part-{i:02d}.parquet" for i in range(len(history.PARTS))],
+        [raw / f"part-{i:02d}.parquet" for i in range(len(history_files.PARTS))],
         columns=["mcc"],
         filters=(pc.field("split") != "test")
         & (pc.field("timestamp") >= pa.scalar(history.START.astype("datetime64[us]")))
@@ -153,16 +61,14 @@ def trade_codes(raw: Path, pay: Payments) -> list[int]:
 
 def decisions(p: Floats, y: Ints) -> dict[str, float]:
     """What the agreed prices would do with these chances, if nobody is ever asked."""
-    block, cost = p >= block_line(), Costs()
+    block = p >= Costs().block_line
     return {
         "blocked": float(block.mean()),
         "caught": float(block[y == 1].mean()),
         "false alarms per catch": float(
             (block & (y == 0)).sum() / max((block & (y == 1)).sum(), 1)
         ),
-        "worth asking": float(
-            (np.minimum(p * cost.missed_fraud, (1 - p) * cost.wrong_block) > cost.review).mean()
-        ),
+        "worth asking": float((saved_by_review(p) > 0).mean()),
         "average chance": float(p.mean()),
         "real share of fraud": float(y.mean()),
     }
@@ -176,12 +82,9 @@ def one_at_a_time(
     for row, wanted in zip(rows.tolist(), batch.tolist(), strict=True):
         first = int(np.searchsorted(pay.card, pay.card[row]))
         card = pay.take(np.arange(first, row + 1))
-        # Fraud answers younger than 30 days are not known yet, and this payment's never is.
-        card = replace(
-            card, fraud=np.where(card.minute[-1] - card.minute < history.LATE, 0, card.fraud)
-        )
+        card = known_now(card)
         earlier = np.full(row - first, np.nan)
-        near = np.arange(max(first, row - 20), row)
+        near = np.arange(max(first, row - BACK), row)
         earlier[near - first] = model.suspicion(x[near], pay.person[near])
         began = time.perf_counter()
         chance, _ = model.judge(card, x[row, -len(history.SHOP) :], earlier)
@@ -197,7 +100,7 @@ def one_at_a_time(
 
 def run(registry: Registry, prepared: Path, raw: Path, folder: Path, step: str) -> None:
     end, start, stop = ENDS[step]
-    pay, _ = history.load(prepared)
+    pay, _ = history_files.load(prepared)
     codes = trade_codes(raw, pay)
     pay = pay.take(pay.minute < minutes(stop))
     judge = pay.minute >= minutes(start)
@@ -226,7 +129,7 @@ def run(registry: Registry, prepared: Path, raw: Path, folder: Path, step: str) 
         judged = judge & signal_check.counted(pay)
         asked, y = full[judged], pay.fraud[judged]
         with threadpool_limits(ideas.THREADS):
-            chance = _sigmoid(np.mean([m.decision_function(asked) for m in second], axis=0))
+            chance = sigmoid(np.mean([m.decision_function(asked) for m in second], axis=0))
         rng, rows = np.random.default_rng(0), np.flatnonzero(judged)
         frauds, honest = np.flatnonzero(y == 1), np.flatnonzero(y == 0)
         some = np.r_[
@@ -299,7 +202,7 @@ The final model itself caught {t["caught"]:.1%} of only {t["judged frauds"]} fra
 
 ## At our prices
 
-A payment is blocked when its chance of fraud is {block_line():.1%} or more, because blocking is then cheaper than approving. In the rehearsal, with nobody asked:
+A payment is blocked when its chance of fraud is {Costs().block_line:.1%} or more, because blocking is then cheaper than approving. In the rehearsal, with nobody asked:
 
 | | |
 |---|---|

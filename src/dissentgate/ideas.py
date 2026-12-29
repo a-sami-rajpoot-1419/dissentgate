@@ -17,7 +17,8 @@ from threadpoolctl import threadpool_limits
 
 from dissentgate import history
 from dissentgate.history import DAY, HOUR, Floats, Ints, Marks, Payments, Small
-from dissentgate.models import _log_odds, _sigmoid
+from dissentgate.models import _log_odds
+from dissentgate.trees import sigmoid
 
 THREADS, FOLDS = 6, 3
 KEEP = 0.1  # share of honest payments used in training; each then counts ten times
@@ -238,7 +239,7 @@ def belief(card: Ints, minute: Ints, evidence: Floats, hazard: float) -> Floats:
         if turn:
             fade = np.exp(-(minute[rows] - minute[rows - 1]) / WEEK)
             prior = hazard + now[rows - 1] * fade * (1 - hazard)
-        now[rows] = _sigmoid(_log_odds(prior) + evidence[rows])
+        now[rows] = sigmoid(_log_odds(prior) + evidence[rows])
     return now
 
 
@@ -345,7 +346,7 @@ def owner_or_thief(case: Case) -> Floats:
             thief = np.bincount(part[learn & (pay.fraud == 1)], minlength=size) + 5 * usual
             own = (count[asked] + 5 * usual[part[asked]]) / (turn[asked] + 5)
             result[asked] += np.log((thief / thief.sum())[part[asked]] / own)
-    return np.asarray(_sigmoid(result + np.log(0.005)))
+    return np.asarray(sigmoid(result + np.log(0.005)))
 
 
 def trace(pay: Payments, months: int = 30) -> Floats:

@@ -13,7 +13,7 @@ from typing import Any
 import numpy as np
 import pyarrow.parquet as pq
 
-from dissentgate import history, ideas
+from dissentgate import history, history_files, ideas
 from dissentgate.baf import DataError
 from dissentgate.history import Floats, Ints, Marks, Payments, Small, minutes
 from dissentgate.ideas import KEEP, Case
@@ -169,7 +169,7 @@ def published(given: Path, row: Ints) -> dict[str, Floats]:
 
 def fair_rival(registry: Registry, prepared: Path, given: Path) -> None:
     """Compare our trees with the benchmark's published scores, on its own validation cards."""
-    pay, held_out = history.load(prepared)
+    pay, held_out = history_files.load(prepared)
     plan = make_plan(
         FAIR_STAGE,
         f"Our trees catch at most {FAIR:.0%} less than the benchmark's boosted trees.",
@@ -208,7 +208,7 @@ SHUFFLED = "shuffled answers"
 
 def why_better(registry: Registry, prepared: Path) -> None:
     """Our trees beat the published ones by far. Look for a leak before believing it."""
-    pay, held_out = history.load(prepared)
+    pay, held_out = history_files.load(prepared)
     x, names = history.facts(pay)
     judged = held_out & counted(pay)
     now, y = pay.take(judged), pay.fraud[judged]
@@ -354,7 +354,7 @@ def check(registry: Registry, prepared: Path, half: int) -> None:
     fair = [e for e in entries if e["stage"] == FAIR_STAGE and e["status"] == "completed"]
     if not fair or not fair[-1]["metrics"]["fair"]:
         raise DataError("our trees are not yet a fair rival, so no idea may be judged")
-    everyone, _ = history.load(prepared)
+    everyone, _ = history_files.load(prepared)
     x, names = history.facts(everyone)
     people = np.random.default_rng(SPLIT_SEED).permutation(int(everyone.person.max()) + 1) % 2
     mine = (people[everyone.person] == half) & (everyone.minute < minutes("2018-01-01"))

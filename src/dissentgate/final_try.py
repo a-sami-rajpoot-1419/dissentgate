@@ -17,7 +17,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from dissentgate import history, signal_check
+from dissentgate import history_files, signal_check
 from dissentgate.baf import DataError
 from dissentgate.history import Floats, Ints, Marks, Payments, minutes
 from dissentgate.recorder import Registry, file_hash
@@ -111,7 +111,7 @@ def notebook(script: str, fingerprint: str) -> str:
 
 
 def export(prepared: Path, folder: Path) -> None:
-    pay, _ = history.load(prepared)
+    pay, _ = history_files.load(prepared)
     blob = pack(pay.take(pay.minute < minutes(END)))
     fingerprint = hashlib.sha256(blob).hexdigest()
     folder.mkdir(parents=True, exist_ok=True)
@@ -137,7 +137,7 @@ def returned(folder: Path, rows: int) -> tuple[list[Floats], dict[str, Any]]:
 
 
 def run(registry: Registry, prepared: Path, folder: Path) -> None:
-    pay, _ = history.load(prepared)
+    pay, _ = history_files.load(prepared)
     pay = pay.take(pay.minute < minutes(END))
     judge = pay.minute >= minutes(JUDGE)
     scores, notes = returned(folder, int(judge.sum()))

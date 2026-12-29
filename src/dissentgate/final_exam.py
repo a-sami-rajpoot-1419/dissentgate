@@ -18,10 +18,12 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
-from dissentgate import history, signal_check
+from dissentgate import history, history_files, signal_check
 from dissentgate.baf import DataError
-from dissentgate.final_model import LIVE, CardModel, block_line, decisions, one_at_a_time
+from dissentgate.card_model import BACK, RELEASED, CardModel
+from dissentgate.final_model import LIVE, decisions, one_at_a_time
 from dissentgate.history import DAY, LATE, Floats, Ints, Marks, Payments, Small, minutes
+from dissentgate.policy import Costs
 from dissentgate.recorder import Registry, TestLooks
 from dissentgate.signal_check import caught, draws, interval, spread
 
@@ -51,13 +53,12 @@ PAPERS = {
         "2018-07-01",
         "2020-04-01",
         "train",
-        "0b542fc3aea5e931cf4606a45ea91cdae3cd6b93acfedec2fdee6c2a383d546a",
+        RELEASED,
         3_004_926,
         4_952,
     ),
 }
 TREES, NETWORK = 0.761, 0.850  # published fraud caught on the sealed years
-BACK = 20  # earlier payments of a card whose suspicion the memory can use
 TOP = 80_000  # payments kept for the ranges, about three times the alerts expected
 PROBES, BLOCKED = (11, 12), 13
 PUBLISHED = {  # from the benchmark's page: its best network and its trees
@@ -77,14 +78,14 @@ def read(raw: Path, stop: str, codes: list[int]) -> tuple[Payments, int]:
     """All payments from 2012 up to `stop`, and how many the benchmark marks as test."""
     end = np.datetime64(stop)
     table = pq.read_table(
-        history.raw_files(raw),
+        history_files.raw_files(raw),
         columns=COLUMNS,
         filters=(pc.field("timestamp") >= pa.scalar(history.START.astype("datetime64[us]")))
         & (pc.field("timestamp") < pa.scalar(end.astype("datetime64[us]"))),
     )
     places = json.loads((raw / "city_geo.json").read_text())
     pay = replace(
-        history.encode(table, places, end),
+        history_files.encode(table, places, end),
         trade=same_numbers(np.asarray(table["mcc"].to_numpy(), dtype=np.int64), codes),
     )
     return pay.sort()[0], int(pc.sum(pc.equal(table["split"].cast(pa.string()), "test")).as_py())
@@ -100,7 +101,7 @@ def same_numbers(mcc: Ints, codes: list[int]) -> Ints:
 
 def same_past(pay: Payments, prepared: Path) -> None:
     """The open years must be exactly those the model was made from."""
-    old, _ = history.load(prepared)
+    old, _ = history_files.load(prepared)
     rows = np.flatnonzero(pay.minute < minutes(str(history.SEAL)))
     if len(rows) != len(old) or not all(
         np.array_equal(getattr(pay, name)[rows], getattr(old, name))
@@ -355,7 +356,7 @@ The model was never retrained during these 21 months. The last period holds Janu
 
 ## At our prices
 
-The model blocks a payment when its chance of fraud is {block_line():.1%} or more. This line was fixed before the exam. With answers 30 days late, and nobody asked:
+The model blocks a payment when its chance of fraud is {Costs().block_line:.1%} or more. This line was fixed before the exam. With answers 30 days late, and nobody asked:
 
 | | |
 |---|---|

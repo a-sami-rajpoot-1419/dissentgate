@@ -12,7 +12,6 @@ import logging
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
@@ -23,24 +22,15 @@ from threadpoolctl import threadpool_limits
 
 from dissentgate.policy import Policy
 from dissentgate.recorder import file_hash
+from dissentgate.trees import Arrays, BundleError, check_trees, sigmoid, tree_totals
 
 Floats = NDArray[np.float64]
 Ints = NDArray[np.int64]
-Arrays = dict[str, NDArray[Any]]
 
 MODEL_NAMES = ("boosted_trees", "logistic", "neural_network")
 FILES = ("arrays.npz", "policy.json")
-ROWS_AT_ONCE = 10_000  # keeps memory flat when scoring large tables
 
 logger = logging.getLogger(__name__)
-
-
-class BundleError(RuntimeError):
-    """The model files are missing, changed or not the expected version."""
-
-
-def _sigmoid(values: Floats) -> Floats:
-    return np.asarray(1 / (1 + np.exp(-np.clip(values, -500, 500))), dtype=np.float64)
 
 
 def _log_odds(scores: Floats) -> Floats:
@@ -84,12 +74,12 @@ class ModelBundle:
     def raw_scores(self, name: str, x: Floats) -> Floats:
         a = self.arrays
         if name == "boosted_trees":
-            return _sigmoid(tree_totals(a, x))
+            return sigmoid(tree_totals(a, x))
         prepared = self._prepare(x)
         if name == "logistic":
-            return _sigmoid(prepared @ a["linear_w"] + a["linear_b"][0])
+            return sigmoid(prepared @ a["linear_w"] + a["linear_b"][0])
         hidden = np.maximum(prepared @ a["net_w1"] + a["net_b1"], 0)
-        return _sigmoid(hidden @ a["net_w2"] + a["net_b2"][0])
+        return sigmoid(hidden @ a["net_w2"] + a["net_b2"][0])
 
     def scores(self, x: Floats) -> Floats:
         """Adjusted scores, one column per model. A model that fails gives NaN, not a guess."""
@@ -97,7 +87,7 @@ class ModelBundle:
         for index, name in enumerate(MODEL_NAMES):
             try:
                 slope, shift = self.arrays["calibration"][index]
-                columns.append(_sigmoid(slope * _log_odds(self.raw_scores(name, x)) + shift))
+                columns.append(sigmoid(slope * _log_odds(self.raw_scores(name, x)) + shift))
             except Exception:
                 logger.exception("model failed", extra={"model": name})
                 columns.append(np.full(len(x), np.nan))
@@ -121,27 +111,6 @@ class ModelBundle:
         return cls(arrays, Policy(**json.loads((folder / FILES[1]).read_text())))
 
 
-def tree_totals(a: Arrays, x: Floats | NDArray[np.float32]) -> Floats:
-    """Add up the leaf each case reaches in every tree."""
-    totals = np.empty(len(x), dtype=np.float64)
-    for start in range(0, len(x), ROWS_AT_ONCE):
-        part = x[start : start + ROWS_AT_ONCE]
-        rows = np.arange(len(part))[:, None]
-        nodes = np.broadcast_to(a["tree_roots"], (len(part), len(a["tree_roots"])))
-        # Children always come after their parent, so this ends once every case is at a leaf.
-        while not a["tree_is_leaf"][nodes].all():
-            values = part[rows, a["tree_feature"][nodes]]
-            left = np.where(
-                np.isnan(values),
-                a["tree_missing_left"][nodes],
-                values <= a["tree_threshold"][nodes],
-            )
-            step = np.where(left, a["tree_left"][nodes], a["tree_right"][nodes])
-            nodes = np.where(a["tree_is_leaf"][nodes], nodes, step)
-        totals[start : start + ROWS_AT_ONCE] = a["tree_value"][nodes].sum(axis=1)
-    return np.asarray(totals + a["tree_base"][0], dtype=np.float64)
-
-
 def flatten_trees(model: HistGradientBoostingClassifier) -> Arrays:
     """Copy fitted trees into plain arrays, with all trees placed one after another.
 
@@ -163,30 +132,6 @@ def flatten_trees(model: HistGradientBoostingClassifier) -> Arrays:
         "tree_is_leaf": nodes["is_leaf"].astype(bool),
         "tree_base": np.asarray(model._baseline_prediction, dtype=np.float64).ravel(),
     }
-
-
-def check_trees(a: Arrays) -> None:
-    """Refuse trees whose links point backwards or outside the arrays."""
-    try:
-        inner = np.flatnonzero(~a["tree_is_leaf"])
-        count = len(a["tree_value"])
-        children = np.concatenate([a["tree_left"][inner], a["tree_right"][inner]])
-        valid = (
-            all(
-                len(a[f"tree_{name}"]) == count
-                for name in ("feature", "threshold", "missing_left", "left", "right", "is_leaf")
-            )
-            and (children > np.tile(inner, 2)).all()
-            and (children < count).all()
-            and (a["tree_feature"][inner] >= 0).all()
-            and (a["tree_feature"][inner] < len(a["fill"])).all()
-            and (a["tree_roots"] >= 0).all()
-            and (a["tree_roots"] < count).all()
-        )
-    except (KeyError, IndexError, TypeError) as error:
-        raise BundleError("the tree data is damaged") from error
-    if not valid:
-        raise BundleError("the trees have links that point outside the tree")
 
 
 def bundle_hash(folder: Path) -> str:

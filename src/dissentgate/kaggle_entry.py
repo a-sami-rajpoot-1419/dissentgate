@@ -26,8 +26,9 @@ from dissentgate.card_memory import MEMORY, clean_columns, finer_cards, fold_sco
 from dissentgate.cards_report import card_ids
 from dissentgate.datasets import CARDS
 from dissentgate.health import quality
-from dissentgate.models import MODEL_NAMES, TrainingConfig, _sigmoid, fit_trees
+from dissentgate.models import MODEL_NAMES, TrainingConfig, fit_trees
 from dissentgate.recorder import Registry, RunPlan, TestLooks, file_hash
+from dissentgate.trees import sigmoid
 
 Floats = NDArray[np.float64]
 Ints = NDArray[np.int64]
@@ -101,7 +102,7 @@ def make_scores(train: pa.Table, later: pa.Table, tuned: TrainingConfig) -> dict
             with threadpool_limits(config.threads):
                 total[name] += model.decision_function(facts[len(y) :]) / len(SEEDS)
         print(f"seed {seed} done", flush=True)
-    return {name: _sigmoid(values) for name, values in total.items()}
+    return {name: sigmoid(values) for name, values in total.items()}
 
 
 def gain_range(y: Ints, before: Floats, after: Floats, card: Ints) -> list[float]:
