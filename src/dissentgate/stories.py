@@ -16,7 +16,7 @@ import numpy as np
 
 from dissentgate import history
 from dissentgate.card_model import CardModel, decide, fingerprint, known_now
-from dissentgate.history import DAY, Floats, Payments, Small
+from dissentgate.history import Floats, Payments, Small
 from dissentgate.policy import Action
 from dissentgate.trees import BundleError
 
@@ -79,22 +79,37 @@ class StoryBook:
         row = int(found["first_row"]) + step
         return int(np.searchsorted(self.pay.card, self.pay.card[row])), row
 
-    def judge(
-        self, story: str, step: int, changes: Changes, *, memory: bool = True, quiet: bool = False
-    ) -> Verdict:
-        """Judge one payment. `quiet` leaves out what the card did in the day before."""
-        first, row = self.step(story, step)
-        rows = np.arange(first, row + 1)
-        if quiet:
-            rows = rows[self.pay.minute[row] - self.pay.minute[rows] >= DAY]
-        if quiet or not memory:
-            rows = np.r_[rows[rows < row] if memory else rows[:0], row]
-        card, shop = self.change(self.pay.take(rows), self.shop[row], changes)
-        earlier = self.suspicion[rows[:-1]]
+    def judge(self, story: str, step: int, changes: Changes, *, memory: bool = True) -> Verdict:
+        card, shop, earlier = self.asked(story, step, changes, memory=memory)
         began = time.perf_counter()
-        chance, _ = self.model.judge(known_now(card), shop, earlier)
+        chance, _ = self.model.judge(card, shop, earlier)
         spent = 1000 * (time.perf_counter() - began)
         return Verdict(chance, decide(chance), spent)
+
+    def asked(
+        self, story: str, step: int, changes: Changes, *, memory: bool = True
+    ) -> tuple[Payments, Small, Floats]:
+        """The card as the model gets it. Without memory the payment stands alone."""
+        first, row = self.step(story, step)
+        rows = np.arange(first if memory else row, row + 1)
+        card, shop = self.change(self.pay.take(rows), self.shop[row], changes)
+        return known_now(card), shop, self.suspicion[rows[:-1]]
+
+    def clues(self, story: str, step: int, changes: Changes) -> dict[str, float | None]:
+        """A few of the facts the model gets, in units people know. Not the reasons it used."""
+        card, _, earlier = self.asked(story, step, changes)
+        x, names = history.facts(card)
+        seen = dict(zip(names, x[-1].tolist(), strict=True))
+        worst = history.memory(card, np.r_[earlier, np.nan])[-1, 0]
+        return {
+            "usual_amount": _number(np.expm1(seen["usual size"])),
+            "minutes_since_last": _number(seen["minutes since last"]),
+            "payments_24h": _number(seen["payments 24h"]),
+            "tiny_24h": _number(seen["tiny 24h"]),
+            "km_from_home": _number(seen["km from home"]),
+            "times_at_shop": _number(seen["shop seen"]),
+            "worst_suspicion_24h": _number(worst),
+        }
 
     def change(self, card: Payments, shop: Small, changes: Changes) -> tuple[Payments, Small]:
         """The same card, with its last payment made in another way."""
@@ -138,11 +153,7 @@ class StoryBook:
         found = next(p for p in self.about["places"] if p["id"] == place)
         return {name: np.nan if found[name] is None else found[name] for name in columns}
 
-    def usual_amount(self, story: str, step: int) -> float:
-        """The middle amount of the card's payments in the 90 days before."""
-        first, row = self.step(story, step)
-        rows = np.arange(first, row)
-        near = rows[self.pay.minute[row] - self.pay.minute[rows] <= 90 * DAY]
-        spent = self.pay.amount[near]
-        spent = spent[spent > 0]
-        return round(float(np.median(spent)), 2) if len(spent) else float(self.pay.amount[row])
+
+def _number(value: float | Floats) -> float | None:
+    """None where the model sees nothing, such as the distance of an online payment."""
+    return None if np.isnan(value) else round(float(value), 4)

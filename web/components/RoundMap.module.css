@@ -1,0 +1,11 @@
+.map { list-style: none; margin: 0; padding: 0; }
+.map a { display: grid; grid-template-columns: minmax(0, 17rem) 8rem minmax(0, 1fr) 5rem; gap: 1.25rem; align-items: center; padding-block: 0.6rem; border-bottom: 1px solid var(--line); color: var(--text); text-decoration: none; }
+.map a:hover .title { text-decoration: underline; text-underline-offset: 0.2em; }
+.verdict { font-weight: 600; }
+.track { height: 0.6rem; }
+.track span { display: block; height: 100%; }
+.time { text-align: right; color: var(--soft); font-size: var(--size-small); }
+@media (max-width: 52rem) {
+  .map a { grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 1rem; }
+  .track { grid-column: 1; }
+}

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Notice } from "@/components/Notice";
 import { legalUpdated, operator, repository } from "@/lib/site";
 
 export function Contact() {
@@ -15,13 +16,13 @@ export function Contact() {
 
 export function LegalPage({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <article>
+    <article className="page"><div className="prose">
       <h1>{title}</h1>
       <p className="muted">Last updated {legalUpdated}</p>
       {operator ? null : (
-        <p className="notice"><strong>Draft.</strong> This page is not final and the site has not launched.</p>
+        <Notice><p><strong>Draft.</strong> This page is not final and the site has not launched.</p></Notice>
       )}
       {children}
-    </article>
+    </div></article>
   );
 }

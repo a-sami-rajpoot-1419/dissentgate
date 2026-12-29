@@ -4,6 +4,7 @@ type Operator = { name: string; country: string; contact: string };
 export const operator: Operator | null = null as Operator | null;
 
 export const repository = "https://github.com/a-sami-rajpoot-1419/dissentgate";
+export const resultPage = (name: string) => `${repository}/blob/main/docs/results/${name}.md`;
 export const legalUpdated = "23 December 2026";
 
 export const legalPages = [

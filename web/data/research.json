@@ -1,0 +1,534 @@
+{
+  "effort": {
+    "runs": 477,
+    "minutes": 1356,
+    "from": "2026-12-23",
+    "to": "2026-12-29",
+    "datasets": [
+      "Bank account applications (BAF)",
+      "Real card payments (IEEE-CIS)",
+      "Simulated card histories (CardHistory-Fraud)"
+    ]
+  },
+  "rounds": [
+    {
+      "id": "single-models",
+      "title": "Three models, one by one",
+      "question": "Which kind of model finds fraud best on its own?",
+      "tried": "Boosted trees, logistic regression and a small neural network, each with the same number of tries, on a million bank account applications.",
+      "result": "Boosted trees were the best. All three models missed much of the same fraud.",
+      "numbers": [
+        [
+          "Trees, cost per 1,000 cases",
+          "661 (656 to 671)"
+        ],
+        [
+          "Neural network",
+          "695 (688 to 701)"
+        ]
+      ],
+      "verdict": "worked",
+      "lesson": "The trees became the model to beat.",
+      "page": "stage-2",
+      "runs": 52,
+      "minutes": 60,
+      "from": "2026-12-23",
+      "to": "2026-12-23",
+      "datasets": [
+        "Bank account applications (BAF)"
+      ]
+    },
+    {
+      "id": "voting",
+      "title": "Letting models vote",
+      "question": "Do several models together cost less than the best one?",
+      "tried": "An equal average, stacking, the published method DAUNT and a method of our own. Then we added three more kinds of model.",
+      "result": "None of them beat the trees in both test months. Even weights that could see the answers saved less than our goal of 5%.",
+      "numbers": [
+        [
+          "Stacking, change in cost",
+          "+0.2%"
+        ],
+        [
+          "Weights that saw the answers, saving",
+          "3.3%"
+        ]
+      ],
+      "verdict": "failed",
+      "lesson": "The models are too alike. They make the same mistakes, so a vote changes little.",
+      "page": "stage-3",
+      "runs": 75,
+      "minutes": 84,
+      "from": "2026-12-23",
+      "to": "2026-12-23",
+      "datasets": [
+        "Bank account applications (BAF)"
+      ]
+    },
+    {
+      "id": "voting-real",
+      "title": "Voting on real payments",
+      "question": "Does voting work better on real card payments?",
+      "tried": "The same methods on 590,540 real payments. Voting looked much cheaper at first, so we checked the model it was compared with.",
+      "result": "The gain was not real. Our correction step had harmed the trees. Against the trees' own scores, neither stacking nor our method was cheaper in both test periods. The published method DAUNT was, by very little in one of them.",
+      "numbers": [
+        [
+          "Stacking, saving as first measured",
+          "+20.72% / +8.74%"
+        ],
+        [
+          "Against the trees' own scores",
+          "-4.0% / -3.3%"
+        ],
+        [
+          "DAUNT, against the same",
+          "+6.3% / +0.3%"
+        ]
+      ],
+      "verdict": "failed",
+      "lesson": "When a result looks too good, check the model on the losing side first.",
+      "page": "stage-3-cards",
+      "runs": 104,
+      "minutes": 201,
+      "from": "2026-12-23",
+      "to": "2026-12-23",
+      "datasets": [
+        "Real card payments (IEEE-CIS)"
+      ]
+    },
+    {
+      "id": "voting-fair",
+      "title": "One more round, compared fairly",
+      "question": "Was the bad correction the only thing holding voting back?",
+      "tried": "Every correction and weight was learned again, from payments the models had not seen.",
+      "result": "Our method won one period and lost the other. The written rule asked for both.",
+      "numbers": [
+        [
+          "Our method, saving in period 2 and 3",
+          "+2.0% / -1.8%"
+        ]
+      ],
+      "verdict": "failed",
+      "lesson": "We stopped looking for better weights.",
+      "page": "stage-3-last-round",
+      "runs": 61,
+      "minutes": 75,
+      "from": "2026-12-24",
+      "to": "2026-12-24",
+      "datasets": [
+        "Real card payments (IEEE-CIS)"
+      ]
+    },
+    {
+      "id": "health",
+      "title": "A health check",
+      "question": "Is the problem the voting, or the models?",
+      "tried": "We split the avoidable cost into a part that better voting could save and a part that only better models could. We also tested for overfitting.",
+      "result": "Most of the avoidable cost sat with the models. We also found and repaired a broken neural network. With it our voting method was cheaper than the trees in both periods, but in one of them by almost nothing.",
+      "numbers": [
+        [
+          "Avoidable cost that better voting cannot save",
+          "89.0%"
+        ],
+        [
+          "Our method after the repair, cost",
+          "1477.8 / 1352.8"
+        ],
+        [
+          "Best trees, cost",
+          "1502.5 / 1353.1"
+        ]
+      ],
+      "verdict": "explained",
+      "lesson": "Better evidence promised far more than better voting.",
+      "page": "health-check",
+      "runs": 91,
+      "minutes": 176,
+      "from": "2026-12-24",
+      "to": "2026-12-24",
+      "datasets": [
+        "Bank account applications (BAF)",
+        "Real card payments (IEEE-CIS)"
+      ]
+    },
+    {
+      "id": "memory",
+      "title": "Remembering the card",
+      "question": "What if one model knows what the card did before?",
+      "tried": "We grouped payments by card, removed facts that go out of date and gave the trees a memory: past amounts, gaps in time and confirmed frauds.",
+      "result": "The first clear gain of the project, on real payments and in both test periods.",
+      "numbers": [
+        [
+          "Cost saved in period 2 and 3",
+          "+10.1% / +11.9%"
+        ]
+      ],
+      "verdict": "worked",
+      "lesson": "One model with a memory did what several models without one could not.",
+      "page": "card-memory",
+      "runs": 42,
+      "minutes": 187,
+      "from": "2026-12-24",
+      "to": "2026-12-24",
+      "datasets": [
+        "Real card payments (IEEE-CIS)"
+      ]
+    },
+    {
+      "id": "witnesses",
+      "title": "Three witnesses",
+      "question": "Can models vote if each one sees different evidence?",
+      "tried": "One model saw the payment, one the card's past and one other cards that look alike. We tried five ways to join them, and a second model only for cards with known fraud.",
+      "result": "The best mix won one period and lost the other. The model for known fraud saved a little in both, but no more than the trees did with a correction of their own.",
+      "numbers": [
+        [
+          "Best mix, saving",
+          "+0.4% / -2.8%"
+        ],
+        [
+          "Second model for known fraud, cost",
+          "1414 / 1190"
+        ],
+        [
+          "Trees with their own correction, cost",
+          "1408 / 1184"
+        ]
+      ],
+      "verdict": "unclear",
+      "lesson": "One model that sees all the evidence is hard to beat.",
+      "page": "witnesses",
+      "runs": 9,
+      "minutes": 85,
+      "from": "2026-12-25",
+      "to": "2026-12-25",
+      "datasets": [
+        "Real card payments (IEEE-CIS)"
+      ]
+    },
+    {
+      "id": "first-frauds",
+      "title": "The first fraud on a card",
+      "question": "Can the first fraud be caught, when there is no warning yet?",
+      "tried": "A model that learned from first frauds and honest payments only.",
+      "result": "It caught a few more. By the written rule that was too little to call a gain.",
+      "numbers": [
+        [
+          "More first frauds caught, of 100, period 2 / 3",
+          "+2.9 / +4.8"
+        ]
+      ],
+      "verdict": "unclear",
+      "lesson": "Many first frauds look honest. That limit is still there today.",
+      "page": "first-frauds",
+      "runs": 7,
+      "minutes": 39,
+      "from": "2026-12-25",
+      "to": "2026-12-25",
+      "datasets": [
+        "Real card payments (IEEE-CIS)"
+      ]
+    },
+    {
+      "id": "reviews",
+      "title": "More people, more attention",
+      "question": "Does it pay to send twice as many payments to a person?",
+      "tried": "We compared 5% and 10% of payments reviewed, with reviewers who make mistakes. We also trained trees that pay more attention to first frauds.",
+      "result": "More reviews clearly save money if people are right 90 times in 100, which we assumed and did not measure. More attention to first frauds made the total cost worse.",
+      "numbers": [
+        [
+          "Saved with reviewers right 90 times in 100",
+          "+8.3% / +6.2%"
+        ]
+      ],
+      "verdict": "worked",
+      "lesson": "We still did not build on it. People should be the last resort, so the live gate may ask about 1 payment in 200 at most.",
+      "page": "reviews-and-attention",
+      "runs": 7,
+      "minutes": 29,
+      "from": "2026-12-25",
+      "to": "2026-12-25",
+      "datasets": [
+        "Real card payments (IEEE-CIS)"
+      ]
+    },
+    {
+      "id": "ideas",
+      "title": "Nine ideas of our own",
+      "question": "Is there a signal that trees with a memory do not have yet?",
+      "tried": "Nine ideas, each in its simplest form, on simulated payments with full card histories. Every idea had to beat the same trees on two separate groups of people.",
+      "result": "No idea gave a clear signal. One was unclear and eight showed none.",
+      "numbers": [
+        [
+          "Best idea, points of fraud caught",
+          "+0.4"
+        ],
+        [
+          "All ideas together",
+          "+0.1"
+        ]
+      ],
+      "verdict": "failed",
+      "lesson": "Trees that know the card's past already hold most of what these ideas add.",
+      "page": "signal-check",
+      "runs": 10,
+      "minutes": 96,
+      "from": "2026-12-25",
+      "to": "2026-12-27",
+      "datasets": [
+        "Simulated card histories (CardHistory-Fraud)"
+      ]
+    },
+    {
+      "id": "second-opinion",
+      "title": "A second opinion",
+      "question": "Would a very different model help the trees?",
+      "tried": "We joined our trees with the published scores of the benchmark's best network.",
+      "result": "It looked promising, but on 266 frauds the range was too wide to tell.",
+      "numbers": [
+        [
+          "Trees alone",
+          "86.5%"
+        ],
+        [
+          "Joined with the network",
+          "88.7%"
+        ]
+      ],
+      "verdict": "unclear",
+      "lesson": "Worth one proper test, with a network of our own.",
+      "page": "second-opinion",
+      "runs": 1,
+      "minutes": 4,
+      "from": "2026-12-27",
+      "to": "2026-12-27",
+      "datasets": [
+        "Simulated card histories (CardHistory-Fraud)"
+      ]
+    },
+    {
+      "id": "final-try",
+      "title": "The last try at voting",
+      "question": "Does our own network add anything to our trees?",
+      "tried": "We trained a network on Kaggle's free graphics cards, joined it with the trees and judged both once on 2,464 frauds.",
+      "result": "The pair caught less fraud than the trees alone.",
+      "numbers": [
+        [
+          "Trees alone",
+          "89.0%"
+        ],
+        [
+          "Joined with our network",
+          "85.4%"
+        ]
+      ],
+      "verdict": "failed",
+      "lesson": "Voting ended here. The project went on with one model.",
+      "page": "final-try",
+      "runs": 1,
+      "minutes": 6,
+      "from": "2026-12-28",
+      "to": "2026-12-28",
+      "datasets": [
+        "Simulated card histories (CardHistory-Fraud)"
+      ]
+    },
+    {
+      "id": "exam",
+      "title": "The final exam",
+      "question": "How good is the finished model on payments nobody touched?",
+      "tried": "We froze the model, wrote down the pass marks and opened three million sealed simulated payments, once.",
+      "result": "It passed, above the best published network on equal terms.",
+      "numbers": [
+        [
+          "Our model",
+          "86.9%"
+        ],
+        [
+          "Best published network",
+          "85.0%"
+        ],
+        [
+          "Published trees",
+          "76.1%"
+        ]
+      ],
+      "verdict": "worked",
+      "lesson": "This is our best result. It is on simulated payments, and it cannot be repeated.",
+      "page": "final-exam",
+      "runs": 5,
+      "minutes": 61,
+      "from": "2026-12-28",
+      "to": "2026-12-29",
+      "datasets": [
+        "Simulated card histories (CardHistory-Fraud)"
+      ]
+    },
+    {
+      "id": "kaggle",
+      "title": "A late entry on Kaggle",
+      "question": "How do we do against thousands of teams on real payments?",
+      "tried": "One entry with card memory, agreed beforehand, and one without. Each was sent once.",
+      "result": "Card memory made the score worse. We aimed for the top 20% and missed it.",
+      "numbers": [
+        [
+          "With memory (top 72%)",
+          "0.895"
+        ],
+        [
+          "Without (top 50%)",
+          "0.911"
+        ]
+      ],
+      "verdict": "failed",
+      "lesson": "What wins on simulated payments need not win on real ones.",
+      "page": "kaggle-entry",
+      "runs": 2,
+      "minutes": 117,
+      "from": "2026-12-28",
+      "to": "2026-12-28",
+      "datasets": [
+        "Real card payments (IEEE-CIS)"
+      ]
+    },
+    {
+      "id": "cause",
+      "title": "Why memory lost on Kaggle",
+      "question": "Why did memory win in our tests and lose there?",
+      "tried": "Three things differed. We put each one back alone, on data we had already used.",
+      "result": "The main cause was missing fraud answers. Memory helps on real payments when it knows which cards had confirmed fraud recently.",
+      "numbers": [
+        [
+          "Points won back by fresh fraud answers, two periods",
+          "+0.040 / +0.036"
+        ]
+      ],
+      "verdict": "explained",
+      "lesson": "A memory is only as good as the news it gets.",
+      "page": "memory-cause",
+      "runs": 10,
+      "minutes": 137,
+      "from": "2026-12-29",
+      "to": "2026-12-29",
+      "datasets": [
+        "Real card payments (IEEE-CIS)"
+      ]
+    }
+  ],
+  "ideas": [
+    {
+      "name": "Impostor School",
+      "asks": "Learn from strangers' payments slipped into a card, without fraud answers",
+      "gain": "+0.4",
+      "verdict": "unclear"
+    },
+    {
+      "name": "Trace the Leak",
+      "asks": "Did this card visit a shop where other cards went bad?",
+      "gain": "+0.1",
+      "verdict": "no signal"
+    },
+    {
+      "name": "Owner or Thief",
+      "asks": "Update a running belief about who holds the card",
+      "gain": "-0.0",
+      "verdict": "no signal"
+    },
+    {
+      "name": "Different Questions",
+      "asks": "Is the way of paying, the place or the size surprising?",
+      "gain": "-0.1",
+      "verdict": "no signal"
+    },
+    {
+      "name": "Trip or Theft",
+      "asks": "Tell a journey of the owner from someone else using the card",
+      "gain": "-0.2",
+      "verdict": "no signal"
+    },
+    {
+      "name": "Thief's Script",
+      "asks": "Look for the steps of a theft: test, try, empty",
+      "gain": "-0.3",
+      "verdict": "no signal"
+    },
+    {
+      "name": "Second Look",
+      "asks": "Judge the last two payments again, knowing what followed",
+      "gain": "-0.4",
+      "verdict": "no signal"
+    },
+    {
+      "name": "Dissent sets the speed",
+      "asks": "Change the belief more slowly when the members disagree",
+      "gain": "-0.6",
+      "verdict": "no signal"
+    },
+    {
+      "name": "Card Verdict",
+      "asks": "Judge the card as a whole and not payment by payment",
+      "gain": "-0.8",
+      "verdict": "no signal"
+    },
+    {
+      "name": "Loss Ahead",
+      "asks": "Stop a card by the loss still to come, not by one payment",
+      "gain": "cost 51 / 43, trees 47 / 40",
+      "verdict": "no signal"
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "A correction that made the best model worse",
+      "text": "Combining looked far cheaper on real payments. The gain was not real: our own correction step had spoiled the single model it was compared with. We counted the round as failed.",
+      "page": "stage-3-cards"
+    },
+    {
+      "title": "A broken neural network",
+      "text": "Rare missing values reached the network as extreme inputs. We found it in the health check and repaired it. After that our voting method was ahead of the trees by a hair, too little to confirm.",
+      "page": "health-check"
+    },
+    {
+      "title": "A random number that knew too much",
+      "text": "In the first test of the nine ideas, a control made of random numbers gave away which payments were honest. We threw the round out, repaired it and ran it again. The faulty runs are still in the record.",
+      "page": "signal-check"
+    },
+    {
+      "title": "Leaving out facts that helped",
+      "text": "For Kaggle we removed facts that work almost like a card's name. A later test showed that this cost points.",
+      "page": "memory-cause"
+    }
+  ],
+  "borrowed": [
+    {
+      "name": "Boosted trees",
+      "source": "scikit-learn",
+      "use": "The final model is made of them. The method is not ours."
+    },
+    {
+      "name": "Stacking",
+      "source": "a standard method",
+      "use": "A small model that learns how to combine others."
+    },
+    {
+      "name": "DAUNT",
+      "source": "a published method",
+      "use": "Rebuilt from its paper with our three models, not its five."
+    },
+    {
+      "name": "Teacher 5M",
+      "source": "Toloka's benchmark",
+      "use": "We followed its settings to train a network of our own."
+    },
+    {
+      "name": "The payments",
+      "source": "Feedzai, Vesta with IEEE-CIS, Toloka and IBM",
+      "use": "We made no dataset."
+    }
+  ],
+  "ours": [
+    "The combining method of rounds 2 to 5, which did not win.",
+    "The final recipe: which facts about a card's past to use, and a first look whose suspicion is remembered for the second look.",
+    "The nine ideas, which gave no clear signal. Similar ones may exist elsewhere, and a patent claims the one called Owner or Thief.",
+    "The test plan: written rules, sealed years and a record that cannot be edited unnoticed."
+  ]
+}

@@ -1,0 +1,7 @@
+.scroll { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; }
+.table caption { text-align: left; color: var(--soft); font-size: var(--size-small); padding-bottom: 0.6rem; }
+.table th, .table td { padding: 0.7rem 1.25rem 0.7rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); font-weight: 400; }
+@media (max-width: 30rem) { .table th, .table td { padding-right: 0.75rem; } }
+.table thead th { color: var(--soft); font-size: var(--size-small); border-bottom-color: var(--control); }
+.highlight th, .highlight td { color: var(--accent); font-weight: 600; }

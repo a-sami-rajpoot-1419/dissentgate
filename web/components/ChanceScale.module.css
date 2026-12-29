@@ -1,0 +1,9 @@
+.scale { position: relative; padding-top: 0.6rem; }
+.zones { display: grid; gap: 3px; height: 0.6rem; }
+.zones span:nth-child(1) { background: var(--approve); }
+.zones span:nth-child(2) { background: var(--ask); }
+.zones span:nth-child(3) { background: var(--block); }
+.mark { position: absolute; top: 0; width: 6px; height: 1.8rem; margin-left: -3px; border-radius: 3px; background: var(--text); box-shadow: 0 0 0 3px var(--panel); transition: left 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.start { position: absolute; top: 0.35rem; width: 1.1rem; height: 1.1rem; margin-left: -0.55rem; border: 3px solid var(--text); border-radius: 50%; background: var(--panel); }
+.ticks { position: relative; height: 1.5rem; margin-top: 0.7rem; color: var(--soft); font-size: var(--size-small); }
+.ticks span { position: absolute; transform: translateX(-50%); }

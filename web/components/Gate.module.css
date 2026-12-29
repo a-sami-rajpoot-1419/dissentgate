@@ -1,0 +1,8 @@
+.gate { width: clamp(3.5rem, 2.5rem + 4vw, 5.5rem); flex: none; overflow: visible; }
+.approve, .ask, .block { transform-origin: 20px 50px; }
+.approve { transform: rotate(-58deg); animation: lift 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ask { transform: rotate(-22deg); animation: hold 0.9s ease-in-out; }
+.block { animation: drop 0.4s cubic-bezier(0.5, 0, 0.9, 0.6); }
+@keyframes lift { from { transform: rotate(0); } }
+@keyframes hold { from { transform: rotate(0); } 60% { transform: rotate(-30deg); } }
+@keyframes drop { from { transform: rotate(-40deg); } }

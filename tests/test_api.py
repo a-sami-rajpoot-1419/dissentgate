@@ -89,9 +89,13 @@ def test_the_served_chance_is_the_models_own(client: TestClient, book: StoryBook
         body = client.post("/v1/judge", json={"story": "one", "step": step}).json()
         assert body["chance"] == pytest.approx(float(book.model.chance(full[[row]])[0]), abs=1e-5)
         assert body["truth"]["fraud"] == bool(book.pay.fraud[row])
-        assert [w["id"] for w in body["what_if"]] == [
-            *("usual-amount", "chip-at-home", "quiet-day", "no-memory")
-        ]
+        alone = card_model.known_now(book.pay.take(np.array([row])))
+        first_look = book.model.judge(alone, book.shop[row], np.empty(0))[0]
+        assert body["without_memory"]["chance"] == pytest.approx(first_look, abs=1e-5)
+        worst = full[row, x.shape[1]]
+        shown = body["clues"]["worst_suspicion_24h"]
+        assert shown is None if np.isnan(worst) else shown == pytest.approx(worst, abs=1e-4)
+        assert body["clues"]["payments_24h"] == x[row, book.model.names.index("payments 24h")]
 
 
 def test_changes_reach_the_model_and_hide_the_truth(client: TestClient) -> None:
@@ -104,8 +108,7 @@ def test_changes_reach_the_model_and_hide_the_truth(client: TestClient) -> None:
         "/v1/judge", json={**FIRST, "changes": {"amount": 20, "minutes_after_last": 2 * DAY}}
     ).json()
     assert busy["chance"] > quiet["chance"]
-    alone = client.post("/v1/judge", json={**FIRST, "memory": False}).json()
-    assert alone["what_if"] == [] and alone["memory"] is False
+    assert busy["clues"]["minutes_since_last"] == 5
 
 
 def test_a_changed_payment_is_a_consistent_one(book: StoryBook) -> None:
@@ -129,7 +132,7 @@ def test_a_chance_that_cannot_be_worked_out_goes_to_a_person() -> None:
 def test_stories_and_model_are_described(client: TestClient, book: StoryBook) -> None:
     body = client.get("/v1/stories").json()
     story = body["stories"][0]
-    assert len(story["steps"]) == 3 and story["earlier_payments"] > 0
+    assert len(story["steps"]) == 3 and story["earlier_payments"] >= len(story["before"]) > 0
     assert [place["id"] for place in body["places"]] == ["far"]
     assert "first_row" not in story and "card" not in json.dumps(body["shop_types"])
     model = client.get("/v1/model").json()

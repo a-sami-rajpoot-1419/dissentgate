@@ -8,7 +8,7 @@ export default function Privacy() {
   return (
     <LegalPage title="Privacy policy">
       <h2>In short</h2>
-      <p>This version of the site has no accounts, forms, analytics or advertising. We do not ask for personal information, and we do not sell any.</p>
+      <p>This version of the site has no accounts, analytics or advertising. The demo sends the example you pick and the changes you make to our model, which answers and does not store them. We do not ask for personal information, and we do not sell any.</p>
       <h2>What is processed</h2>
       <p>To show you a page, the company hosting the site receives technical details such as your IP address, browser type and the page requested. It uses them to deliver the site and keep it secure. The host and how long it keeps these records will be named here before launch.</p>
       <h2>Research data</h2>

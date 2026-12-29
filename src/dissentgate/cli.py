@@ -37,6 +37,7 @@ from dissentgate import (
     second_opinion,
     signal_check,
     signal_check_results,
+    site_data,
     stage2,
     stage2_report,
     stage3,
@@ -333,6 +334,7 @@ def main(arguments: list[str] | None = None) -> int:
     exam = commands.add_parser("history-final-exam", help="the one test on the sealed years")
     exam.add_argument("step", choices=tuple(final_exam.PAPERS))
     exam.add_argument("--approved-by", default="", help="needed to open the sealed years, once")
+    commands.add_parser("site-data", help="write the website's numbers from the record")
     commands.add_parser("history-demo-cards", help="save the example cards of the live demo")
     commands.add_parser("history-review-line", help="set when the live model asks a person")
     entry = commands.add_parser("kaggle-entry", help="rehearse, or write the file for Kaggle")
@@ -394,6 +396,10 @@ def main(arguments: list[str] | None = None) -> int:
             return 1
         return 0
 
+    if options.command == "site-data":
+        entries = AppendOnlyLog(REGISTRY).verify()
+        done = [_write(page, text) for page, text in site_data.files(entries).items()]
+        return max(done)
     if options.command.startswith(("baf-", "cards-", "history-")):
         try:
             return (_history if options.command.startswith("history-") else _research)(options)
