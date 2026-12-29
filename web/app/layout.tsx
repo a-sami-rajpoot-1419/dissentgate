@@ -3,11 +3,13 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/Logo";
 import { fontVariables } from "@/lib/fonts";
+import { accounts, author } from "@/lib/author";
 import { legalPages, operator, repository } from "@/lib/site";
 import "./globals.css";
 import styles from "./layout.module.css";
 
 export const metadata: Metadata = {
+  authors: [{ name: author.name, url: author.portfolio }],
   openGraph: { siteName: "DissentGate", type: "website" },
   title: { default: "DissentGate", template: "%s | DissentGate" },
   description:
@@ -28,6 +30,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <nav aria-label="Main">
               <Link href="/demo">Demo</Link>
               <Link href="/research">Research</Link>
+              <Link href="/about">About</Link>
               <a href={repository}>Code</a>
             </nav>
           </div>
@@ -35,7 +38,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <main id="content">{children}</main>
         <footer className={styles.footer}>
           <div className="page">
-            <p>A research project on simulated payments. Not a fraud prevention service.</p>
+            <div>
+              <p>Made by <Link href="/about">{author.name}</Link></p>
+              <p>A research project on simulated payments. Not a fraud prevention service.</p>
+            </div>
+            <nav aria-label="The author's accounts">
+              {accounts.map((account) => <a key={account.name} href={account.href} rel="me">{account.name}</a>)}
+            </nav>
             <nav aria-label="Legal">
               {legalPages.map((page) => <Link key={page.href} href={page.href}>{page.label}</Link>)}
             </nav>

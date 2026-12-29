@@ -14,7 +14,7 @@ for (const width of [360, 768, 1440]) {
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`), where).toEqual([]);
     };
-    for (const path of ["/", "/research", "/data-credits", "/privacy", "/nothing-here"]) {
+    for (const path of ["/", "/research", "/about", "/data-credits", "/privacy", "/nothing-here"]) {
       await page.goto(path);
       await check(path);
     }
@@ -117,6 +117,15 @@ test("the research page shows every round, and the map leads to it", async ({ pa
   await page.getByRole("link", { name: /^The last try at voting/ }).click();
   await expect(page.locator("#final-try")).toBeInViewport();
   await expect(page.locator("#final-try")).toContainText("Failed");
+});
+
+test("the about page names the author and every account", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "About" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Abdul Sami Bin Anwar");
+  const links = await page.getByRole("main").getByRole("listitem").getByRole("link").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
+  for (const start of ["https://abdulsamibinanwar.vercel.app", "mailto:abdulsamibinanwar2205@gmail.com", "https://github.com/a-sami-rajpoot-1419", "https://www.linkedin.com/in/abdul-sami-x1419", "https://x.com/AbdulSamiRajpo3", "https://www.credly.com/users/abdul-sami-bin-anwar"])
+    expect(links).toContain(start);
 });
 
 test("slow, busy and offline services are explained, and trying again works", async ({ page }) => {
