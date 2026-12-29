@@ -15,6 +15,7 @@ export type Story = {
   title: string;
   summary: string;
   earlier_payments: number;
+  before: number[];
   steps: Step[];
 };
 type Choice = { id: string; name: string };
@@ -27,12 +28,18 @@ export type Changes = {
   place?: string;
   minutes_after_last?: number;
 };
-type Verdict = { decision: Decision; chance: number; milliseconds: number };
-export type WhatIfId = "usual-amount" | "chip-at-home" | "quiet-day" | "no-memory";
-export type Judgement = Verdict & {
-  what_if: (Verdict & { id: WhatIfId })[];
-  truth: { fraud: boolean; kind: string | null } | null;
+export type Verdict = { decision: Decision; chance: number; milliseconds: number };
+export type Clues = {
+  usual_amount: number | null;
+  minutes_since_last: number | null;
+  payments_24h: number | null;
+  tiny_24h: number | null;
+  km_from_home: number | null;
+  times_at_shop: number | null;
+  worst_suspicion_24h: number | null;
 };
+export type Truth = { fraud: boolean; kind: string | null };
+export type Judgement = Verdict & { without_memory: Verdict; clues: Clues; truth: Truth | null };
 
 export const decisionWords: Record<Decision, string> = {
   approve: "Approve",
@@ -52,11 +59,24 @@ export function scalePosition(chance: number): number {
   return Math.min(Math.max(position, 1), 99);
 }
 
-export function timeSince(earlier: string, later: string): string {
-  const minutes = Math.round((Date.parse(later) - Date.parse(earlier)) / 60_000);
-  if (minutes < 60) return `${minutes} min later`;
-  if (minutes < 48 * 60) return `${Math.round(minutes / 60)} h later`;
-  return `${Math.round(minutes / 1440)} days later`;
+export function duration(minutes: number): string {
+  if (minutes < 90) return `${Math.round(minutes)} min`;
+  if (minutes < 48 * 60) return `${Math.round(minutes / 60)} hours`;
+  return `${Math.round(minutes / 1440)} days`;
+}
+
+export const timeSince = (earlier: string, later: string) =>
+  `${duration((Date.parse(later) - Date.parse(earlier)) / 60_000)} later`;
+
+/** The agreed prices, in points. */
+export const prices = { missed: 100, wrongBlock: 10, question: 2 };
+export type Call = "approve" | "block";
+
+/** What a decision costs once the truth is known. When the gate asks, the person's call counts. */
+export function cost(decision: Decision, person: Call, fraud: boolean): number {
+  const final = decision === "ask" ? person : decision;
+  const mistake = fraud && final === "approve" ? prices.missed : !fraud && final === "block" ? prices.wrongBlock : 0;
+  return mistake + (decision === "ask" ? prices.question : 0);
 }
 
 export const money = (amount: number) =>

@@ -27,7 +27,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <Link href="/" className={styles.name}><Logo /> DissentGate</Link>
             <nav aria-label="Main">
               <Link href="/demo">Demo</Link>
-              <a href={repository}>Source code</a>
+              <Link href="/research">Research</Link>
+              <a href={repository}>Code</a>
             </nav>
           </div>
         </header>

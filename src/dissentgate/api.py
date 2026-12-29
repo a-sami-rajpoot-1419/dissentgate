@@ -12,7 +12,7 @@ import os
 import uuid
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
-from dataclasses import asdict, replace
+from dataclasses import asdict
 from pathlib import Path
 from threading import BoundedSemaphore
 from typing import Annotated, Any, Literal
@@ -35,6 +35,7 @@ MAX_BODY_BYTES = 64 * 1024
 MIN_TOKEN = 32
 AT_ONCE = 4  # judgements running side by side in one server; the rest wait briefly
 PATIENCE = 2.0  # seconds to wait for a free place before saying the service is busy
+SHOWN_BEFORE = 30
 MINUTES_IN_30_DAYS = 30 * history.DAY
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
@@ -77,7 +78,6 @@ class JudgeRequest(Strict):
     story: Name
     step: int = Field(ge=0, le=100)
     changes: ChangeRequest = ChangeRequest()
-    memory: bool = True
 
 
 class Judgement(BaseModel):
@@ -86,8 +86,16 @@ class Judgement(BaseModel):
     milliseconds: float
 
 
-class WhatIf(Judgement):
-    id: Literal["usual-amount", "chip-at-home", "quiet-day", "no-memory"]
+class Clues(BaseModel):
+    """What the model can see about the card's past. None where there is nothing to see."""
+
+    usual_amount: float | None
+    minutes_since_last: float | None
+    payments_24h: float | None
+    tiny_24h: float | None
+    km_from_home: float | None
+    times_at_shop: float | None
+    worst_suspicion_24h: float | None
 
 
 class Truth(BaseModel):
@@ -96,8 +104,8 @@ class Truth(BaseModel):
 
 
 class JudgeResponse(Judgement):
-    memory: bool
-    what_if: list[WhatIf]
+    without_memory: Judgement
+    clues: Clues
     truth: Truth | None  # unknown once the payment was changed
 
 
@@ -115,6 +123,7 @@ class Story(BaseModel):
     title: str
     summary: str
     earlier_payments: int
+    before: list[float]  # amounts of the last payments before the first step, oldest first
     steps: list[Step]
 
 
@@ -239,22 +248,8 @@ def describe(book: StoryBook, story: dict[str, Any]) -> dict[str, Any]:
             }
         )
     names = {name: story[name] for name in ("id", "title", "summary")}
-    return {**names, "earlier_payments": start - first, "steps": steps}
-
-
-def what_if(book: StoryBook, asked: JudgeRequest, changes: Changes) -> list[dict[str, Any]]:
-    """The same payment with one thing different. This shows influence, not the cause of fraud."""
-    usual = book.usual_amount(asked.story, asked.step)
-    others: list[tuple[str, Changes, dict[str, bool]]] = [
-        ("usual-amount", replace(changes, amount=usual), {}),
-        ("chip-at-home", replace(changes, way="chip", place="home"), {}),
-        ("quiet-day", changes, {"quiet": True}),
-        ("no-memory", changes, {"memory": False}),
-    ]
-    return [
-        {"id": name, **judgement(book.judge(asked.story, asked.step, other, **options))}
-        for name, other, options in others
-    ]
+    before = [float(amount) for amount in pay.amount[max(first, start - SHOWN_BEFORE) : start]]
+    return {**names, "earlier_payments": start - first, "before": before, "steps": steps}
 
 
 def create_app(book: StoryBook | None = None, token: str | None = None) -> FastAPI:
@@ -333,8 +328,9 @@ def create_app(book: StoryBook | None = None, token: str | None = None) -> FastA
     def judge(asked: JudgeRequest, request: Request) -> Any:
         changes = Changes(**asked.changes.model_dump())
         with place():
-            verdict = cards.judge(asked.story, asked.step, changes, memory=asked.memory)
-            others = what_if(cards, asked, changes) if asked.memory else []
+            verdict = cards.judge(asked.story, asked.step, changes)
+            alone = cards.judge(asked.story, asked.step, changes, memory=False)
+            clues = cards.clues(asked.story, asked.step, changes)
         _, row = cards.step(asked.story, asked.step)
         fraud, kind = bool(cards.pay.fraud[row]), int(cards.pay.pattern[row])
         truth = {"fraud": fraud, "kind": history.PATTERNS.get(kind)} if not changes else None
@@ -342,8 +338,8 @@ def create_app(book: StoryBook | None = None, token: str | None = None) -> FastA
         logger.info("judged", extra={"request_id": ref, "action": verdict.action.name})
         return {
             **judgement(verdict),
-            "memory": asked.memory,
-            "what_if": others,
+            "without_memory": judgement(alone),
+            "clues": clues,
             "truth": truth,
         }
 

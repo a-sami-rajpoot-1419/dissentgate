@@ -1,13 +1,15 @@
+import Link from "next/link";
 import { ButtonLink } from "@/components/Button";
 import { DataTable } from "@/components/DataTable";
 import { DecisionBadge } from "@/components/DecisionBadge";
 import { GateScene } from "@/components/GateScene";
+import { RoundMap } from "@/components/RoundMap";
 import { Stat } from "@/components/Stat";
 import { percent, results } from "@/lib/results";
-import { repository } from "@/lib/site";
+import { story } from "@/lib/research";
+import { repository, resultPage } from "@/lib/site";
 import styles from "./page.module.css";
 
-const page = (name: string) => `${repository}/blob/main/docs/results/${name}.md`;
 const { exam, voting, gate, copiedByHand } = results;
 const { kaggle, published } = copiedByHand;
 const place = (entry: { place: number }) => `top ${Math.round((100 * entry.place) / kaggle.teams)}%`;
@@ -18,19 +20,19 @@ const findings = [
     question: "Do several models vote better than one?",
     answer: "No.",
     detail: `One model caught ${percent(voting.alone)} of the fraud. Joined with a second kind of model it caught ${percent(voting.joined)}.`,
-    href: page("final-try"),
+    href: "/research#final-try",
   },
   {
     question: "Does it help to remember the card?",
     answer: "Yes, on simulated cards.",
     detail: `One model with a memory of each card beat the best published result, ${percent(exam.caught)} against ${percent(published.network)}.`,
-    href: page("final-exam"),
+    href: "/research#exam",
   },
   {
     question: "Does that hold on real payments?",
     answer: "Not by itself.",
     detail: `On Kaggle's real payments we scored ${kaggle.withMemory.score.toFixed(3)} with memory (${place(kaggle.withMemory)}) and ${kaggle.withoutMemory.score.toFixed(3)} without it (${place(kaggle.withoutMemory)}). In our own follow-up tests, memory helped only when recent confirmed frauds were known.`,
-    href: page("memory-cause"),
+    href: "/research#cause",
   },
 ];
 
@@ -46,7 +48,7 @@ export default function Home() {
           </p>
           <div className={styles.actions}>
             <ButtonLink href="/demo">Try the demo</ButtonLink>
-            <ButtonLink href="#findings" look="line">See what we found</ButtonLink>
+            <ButtonLink href="/research" look="line">See everything we tried</ButtonLink>
           </div>
         </div>
         <GateScene />
@@ -54,14 +56,14 @@ export default function Home() {
 
       <section className={styles.strip} aria-label="Main numbers">
         <dl className="page">
-          <Stat value={percent(exam.caught)} label="of simulated fraud caught in one final exam" source="Final exam" href={page("final-exam")} />
+          <Stat value={percent(exam.caught)} label="of simulated fraud caught in one final exam" source="Final exam" href={resultPage("final-exam")} />
           <Stat value={percent(published.network)} label="caught by the best published model on the same payments" source="Benchmark page" href={published.source} />
-          <Stat value={`${exam.typicalMs.toFixed(0)} ms`} label="to judge one payment on a laptop" source="Final exam" href={page("final-exam")} />
+          <Stat value={`${exam.typicalMs.toFixed(0)} ms`} label="to judge one payment on a laptop" source="Final exam" href={resultPage("final-exam")} />
           <Stat value={String(results.runs)} label="recorded runs, including the failures" source="Experiment record" href={`${repository}/blob/main/experiments/registry.jsonl`} />
         </dl>
       </section>
 
-      <section id="findings" className={`page section ${styles.findings}`}>
+      <section className={`page section ${styles.findings}`}>
         <h2>Three questions, three answers</h2>
         <ol>
           {findings.map((finding) => (
@@ -69,11 +71,21 @@ export default function Home() {
               <h3>{finding.question}</h3>
               <div>
                 <p className={styles.answer}>{finding.answer}</p>
-                <p className="muted">{finding.detail} <a href={finding.href}>Read the test</a></p>
+                <p className="muted">{finding.detail} <Link href={finding.href}>How we tested it</Link></p>
               </div>
             </li>
           ))}
         </ol>
+      </section>
+
+      <section className={`page section ${styles.tried}`}>
+        <h2>What we tried, and where the time went</h2>
+        <p className="lead">
+          {story.rounds.length} rounds, {story.effort.runs} recorded runs and {(story.effort.minutes / 60).toFixed(0)} hours
+          of computer time. {story.rounds.filter((round) => ["failed", "unclear"].includes(round.verdict)).length} rounds
+          failed or stayed unclear. Pick one to read what we did.
+        </p>
+        <RoundMap />
       </section>
 
       <section className={styles.band}>

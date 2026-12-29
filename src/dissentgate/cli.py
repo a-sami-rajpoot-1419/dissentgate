@@ -397,7 +397,9 @@ def main(arguments: list[str] | None = None) -> int:
         return 0
 
     if options.command == "site-data":
-        return _write(site_data.SITE_FILE, site_data.write(AppendOnlyLog(REGISTRY).verify()))
+        entries = AppendOnlyLog(REGISTRY).verify()
+        done = [_write(page, text) for page, text in site_data.files(entries).items()]
+        return max(done)
     if options.command.startswith(("baf-", "cards-", "history-")):
         try:
             return (_history if options.command.startswith("history-") else _research)(options)

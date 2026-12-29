@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { scalePosition, timeSince } from "../lib/demo.ts";
+import { cost, scalePosition, timeSince } from "../lib/demo.ts";
 
 const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
 const colour = (name: string) => css.match(new RegExp(`--${name}: (#[0-9a-f]{6});`))?.[1] ?? assert.fail(name);
@@ -34,4 +34,12 @@ test("the chance scale keeps order and stays inside its box", () => {
 test("time between payments reads naturally", () => {
   assert.equal(timeSince("2018-06-30T20:53", "2018-06-30T20:56"), "3 min later");
   assert.equal(timeSince("2018-06-16T08:56", "2018-06-24T08:36"), "8 days later");
+});
+
+test("a decision costs what the prices say", () => {
+  assert.equal(cost("approve", "block", true), 100);
+  assert.equal(cost("block", "approve", false), 10);
+  assert.equal(cost("block", "approve", true), 0);
+  assert.equal(cost("ask", "block", true), 2, "asked, and the person was right");
+  assert.equal(cost("ask", "approve", true), 102, "asked, and the person was wrong");
 });

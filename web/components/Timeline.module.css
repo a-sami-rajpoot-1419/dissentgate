@@ -12,6 +12,3 @@
 .gap { color: var(--soft); font-weight: 400; }
 .stop[aria-current] { background: var(--panel); font-weight: 600; }
 .stop[aria-current] .dot { box-shadow: 0 0 0 4px var(--panel), 0 0 0 6px var(--accent); }
-.approve .dot { background: var(--approve); border-color: var(--approve); }
-.ask .dot { background: var(--ask); border-color: var(--ask); border-radius: 30%; }
-.block .dot { background: var(--block); border-color: var(--block); border-radius: 0; }
