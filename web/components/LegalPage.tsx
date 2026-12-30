@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Notice } from "@/components/Notice";
 import { legalUpdated, operator } from "@/lib/site";
 
 export function Contact() {
