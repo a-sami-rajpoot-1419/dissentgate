@@ -15,6 +15,6 @@ This is a small research project with one maintainer, so there is no promised re
 
 ## What is covered
 
-The latest code on `main`. Older commits are not fixed.
+The latest code on `main` and the live site, https://dissentgate.vercel.app. Older commits are not fixed.
 
-The model service has no limit per visitor yet and is not online. That is a [known gap](docs/DEPLOYMENT.md#before-launch), not a new finding.
+Each visitor may send 60 requests a minute to the demo. The limit is counted per region, which is [known](docs/DEPLOYMENT.md#what-the-free-plans-allow), not a new finding. Please do not test the live site with heavy traffic.
