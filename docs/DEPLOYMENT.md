@@ -92,5 +92,5 @@ Set the new value on the service and on the website, then release both again. Be
 - [ ] Small load test
 - [x] Going back rehearsed on a laptop
 - [x] Legal pages approved by the owner, 30 December 2026
-- [ ] New wording about hosting on the privacy page approved by the owner
+- [x] New wording about hosting on the privacy page approved by the owner, 30 December 2026
 - [x] No secret in the code sent to browsers. Every release tests this again
