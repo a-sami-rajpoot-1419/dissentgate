@@ -2,8 +2,7 @@ import { author } from "./author.ts";
 
 /** Who runs the site, as named on the legal pages. */
 export const operator = { name: author.name, country: "Pakistan", contact: author.email };
-/** The owner approves the legal text. Until then those pages say that they are drafts. */
-export const legalApproved = false;
+/** The day the owner last approved the legal text. */
 export const legalUpdated = "30 December 2026";
 
 /** The public address, set at launch only. Without it, search engines are asked to stay away. */

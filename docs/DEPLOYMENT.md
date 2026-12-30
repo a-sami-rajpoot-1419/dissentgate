@@ -62,5 +62,5 @@ Set the new value on the service and on the website, then restart both. Between 
 - [ ] Current free limits checked on the hosts' own pages
 - [ ] Health check, test release and rollback tried
 - [ ] Small load test
-- [ ] Legal pages approved by the owner
+- [x] Legal pages approved by the owner, 30 December 2026
 - [ ] No secret in the code sent to browsers
