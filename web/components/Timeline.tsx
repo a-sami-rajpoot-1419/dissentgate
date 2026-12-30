@@ -13,6 +13,7 @@ type Props = {
 /** The card's payments in order. Pick one to work with. */
 export function Timeline({ steps, current, earlier, onPick }: Props) {
   const box = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new step or card moves the strip
   useEffect(() => {
     const stop = box.current?.querySelector<HTMLElement>("[aria-current]")?.parentElement;
     if (!box.current || !stop) return;

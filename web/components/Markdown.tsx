@@ -101,12 +101,13 @@ function Block({ token, file, name }: { token: Token; file: string; name: string
 
 function Words({ tokens, file }: { tokens: Token[] | undefined; file: string }): ReactNode {
   return tokens?.map((token, i) => {
+    // biome-ignore lint/correctness/useJsxKeyInIterable: every case below puts it inside an element with a key
     const inner = <Words tokens={"tokens" in token ? token.tokens : undefined} file={file} />;
     switch (token.type) {
       case "text":
         return <Fragment key={i}>{"tokens" in token && token.tokens ? inner : token.text}</Fragment>;
       case "escape":
-        return token.text;
+        return <Fragment key={i}>{token.text}</Fragment>;
       case "strong":
         return <strong key={i}>{inner}</strong>;
       case "em":

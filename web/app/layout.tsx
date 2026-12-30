@@ -5,7 +5,7 @@ import { Logo } from "@/components/Logo";
 import { MainMenu } from "@/components/MainMenu";
 import { fontVariables } from "@/lib/fonts";
 import { accounts, author } from "@/lib/author";
-import { legalPages, repository, siteUrl } from "@/lib/site";
+import { commit, legalPages, repository, siteUrl } from "@/lib/site";
 import "./globals.css";
 import styles from "./layout.module.css";
 
@@ -56,6 +56,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <nav aria-label="Project">
               <a href={repository}>Code on GitHub</a>
               <a href={`${repository}/issues`}>Report a problem</a>
+              {commit ? <a href={`${repository}/tree/${commit}`}>Version {commit.slice(0, 7)}</a> : null}
             </nav>
             <nav aria-label="Legal">
               {legalPages.map((page) => (

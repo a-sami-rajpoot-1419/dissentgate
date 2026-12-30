@@ -176,6 +176,16 @@ def test_only_the_health_check_is_open(book: StoryBook) -> None:
         assert_error(stranger.post("/v1/judge", json=FIRST, headers=headers), 401, "unauthorized")
 
 
+def test_the_health_check_names_the_released_version(
+    book: StoryBook, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(api, "COMMIT_FILE", tmp_path / "commit.txt")
+    health = lambda: TestClient(api.create_app(book, TOKEN)).get("/health").json()  # noqa: E731
+    assert health()["commit"] == "not a release"
+    (tmp_path / "commit.txt").write_text("a" * 40 + "\n")
+    assert health()["commit"] == "a" * 40
+
+
 def test_unknown_pages_and_methods(client: TestClient) -> None:
     assert_error(client.get("/nothing"), 404, "not_found")
     assert_error(client.get("/docs"), 404, "not_found")

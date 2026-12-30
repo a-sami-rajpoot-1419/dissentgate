@@ -21,6 +21,7 @@ export function Demo() {
   const [attempt, setAttempt] = useState(0);
   const [part, setPart] = useState<(typeof parts)[number]["id"]>("shift");
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt loads the list again
   useEffect(() => {
     const stop = new AbortController();
     const timer = setTimeout(() => setSlow(true), SLOW_MS);

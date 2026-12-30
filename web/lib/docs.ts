@@ -126,9 +126,10 @@ export const anchor = (words: string) =>
     .trim()
     .replaceAll(" ", "-");
 
+/** Runs only while the site is built, so the files are not packed into the server code. */
 export function read(page: Page) {
   const tokens = marked
-    .lexer(readFileSync(path.join(root, page.file), "utf8"))
+    .lexer(readFileSync(path.join(/* turbopackIgnore: true */ root, page.file), "utf8"))
     .filter((token) => token.type !== "space");
   const [first, ...rest] = tokens;
   if (first?.type !== "heading" || first.depth !== 1) throw new Error(`${page.file} does not start with a title`);

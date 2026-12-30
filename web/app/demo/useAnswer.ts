@@ -14,6 +14,7 @@ export function useAnswer(question: Question) {
   const [attempt, setAttempt] = useState(0);
   const [slow, setSlow] = useState(false);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt asks the same question again
   useEffect(() => {
     const before = known.get(key);
     if (before) return setState({ key, judgement: before });

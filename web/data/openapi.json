@@ -1,0 +1,667 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DissentGate",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/model": {
+      "get": {
+        "summary": "About Model",
+        "operationId": "about_model_v1_model_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/stories": {
+      "get": {
+        "summary": "All Stories",
+        "operationId": "all_stories_v1_stories_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoriesResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/judge": {
+      "post": {
+        "summary": "Judge",
+        "operationId": "judge_v1_judge_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JudgeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JudgeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ChangeRequest": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 20000.0,
+                "minimum": 0.01
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "way": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "chip",
+                  "swipe",
+                  "online"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Way"
+          },
+          "shop_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1,
+                "pattern": "^[a-z0-9-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shop Type"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1,
+                "pattern": "^[a-z0-9-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "minutes_after_last": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 43200.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes After Last"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ChangeRequest"
+      },
+      "Choice": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Choice"
+      },
+      "Clues": {
+        "properties": {
+          "usual_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usual Amount"
+          },
+          "minutes_since_last": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes Since Last"
+          },
+          "payments_24h": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payments 24H"
+          },
+          "tiny_24h": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiny 24H"
+          },
+          "km_from_home": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Km From Home"
+          },
+          "times_at_shop": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Times At Shop"
+          },
+          "worst_suspicion_24h": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Suspicion 24H"
+          }
+        },
+        "type": "object",
+        "required": [
+          "usual_amount",
+          "minutes_since_last",
+          "payments_24h",
+          "tiny_24h",
+          "km_from_home",
+          "times_at_shop",
+          "worst_suspicion_24h"
+        ],
+        "title": "Clues",
+        "description": "What the model can see about the card's past. None where there is nothing to see."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "JudgeRequest": {
+        "properties": {
+          "story": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "pattern": "^[a-z0-9-]+$",
+            "title": "Story"
+          },
+          "step": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Step"
+          },
+          "changes": {
+            "$ref": "#/components/schemas/ChangeRequest",
+            "default": {}
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "story",
+          "step"
+        ],
+        "title": "JudgeRequest"
+      },
+      "JudgeResponse": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "ask",
+              "block"
+            ],
+            "title": "Decision"
+          },
+          "chance": {
+            "type": "number",
+            "title": "Chance"
+          },
+          "milliseconds": {
+            "type": "number",
+            "title": "Milliseconds"
+          },
+          "without_memory": {
+            "$ref": "#/components/schemas/Judgement"
+          },
+          "clues": {
+            "$ref": "#/components/schemas/Clues"
+          },
+          "truth": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Truth"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision",
+          "chance",
+          "milliseconds",
+          "without_memory",
+          "clues",
+          "truth"
+        ],
+        "title": "JudgeResponse"
+      },
+      "Judgement": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "ask",
+              "block"
+            ],
+            "title": "Decision"
+          },
+          "chance": {
+            "type": "number",
+            "title": "Chance"
+          },
+          "milliseconds": {
+            "type": "number",
+            "title": "Milliseconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision",
+          "chance",
+          "milliseconds"
+        ],
+        "title": "Judgement"
+      },
+      "ModelResponse": {
+        "properties": {
+          "fingerprint": {
+            "type": "string",
+            "title": "Fingerprint"
+          },
+          "examples": {
+            "type": "string",
+            "title": "Examples"
+          },
+          "block_from": {
+            "type": "number",
+            "title": "Block From"
+          },
+          "review_must_save": {
+            "type": "number",
+            "title": "Review Must Save"
+          },
+          "costs": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Costs"
+          },
+          "simulated": {
+            "type": "boolean",
+            "title": "Simulated",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "fingerprint",
+          "examples",
+          "block_from",
+          "review_must_save",
+          "costs"
+        ],
+        "title": "ModelResponse"
+      },
+      "Step": {
+        "properties": {
+          "time": {
+            "type": "string",
+            "title": "Time"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "way": {
+            "type": "string",
+            "title": "Way"
+          },
+          "shop_type": {
+            "type": "string",
+            "title": "Shop Type"
+          },
+          "place": {
+            "type": "string",
+            "title": "Place"
+          },
+          "refused": {
+            "type": "boolean",
+            "title": "Refused"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time",
+          "amount",
+          "way",
+          "shop_type",
+          "place",
+          "refused"
+        ],
+        "title": "Step"
+      },
+      "StoriesResponse": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "stories": {
+            "items": {
+              "$ref": "#/components/schemas/Story"
+            },
+            "type": "array",
+            "title": "Stories"
+          },
+          "shop_types": {
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "type": "array",
+            "title": "Shop Types"
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "type": "array",
+            "title": "Places"
+          },
+          "ways": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ways"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "stories",
+          "shop_types",
+          "places",
+          "ways"
+        ],
+        "title": "StoriesResponse"
+      },
+      "Story": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "earlier_payments": {
+            "type": "integer",
+            "title": "Earlier Payments"
+          },
+          "before": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Before"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "type": "array",
+            "title": "Steps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "earlier_payments",
+          "before",
+          "steps"
+        ],
+        "title": "Story"
+      },
+      "Truth": {
+        "properties": {
+          "fraud": {
+            "type": "boolean",
+            "title": "Fraud"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fraud",
+          "kind"
+        ],
+        "title": "Truth"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}
