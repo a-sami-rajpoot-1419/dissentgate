@@ -16,6 +16,7 @@
 |---|---|---|
 | `DISSENTGATE_API_TOKEN` | Both | The same random secret, at least 32 characters |
 | `DISSENTGATE_API_URL` | Website | Address of the model service |
+| `SITE_URL` | Website, while it is built | The public address, such as `https://example.org`. Set it at launch only. Without it the site asks search engines to stay away and has no sitemap |
 | `DISSENTGATE_FILES_DIR` | Service | Set inside the container already |
 | `PORT` | Service | Set by the host. 8000 if missing |
 

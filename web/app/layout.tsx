@@ -2,9 +2,10 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/Logo";
+import { MainMenu } from "@/components/MainMenu";
 import { fontVariables } from "@/lib/fonts";
 import { accounts, author } from "@/lib/author";
-import { legalPages, operator, repository } from "@/lib/site";
+import { legalPages, repository, siteUrl } from "@/lib/site";
 import "./globals.css";
 import styles from "./layout.module.css";
 
@@ -14,8 +15,10 @@ export const metadata: Metadata = {
   title: { default: "DissentGate", template: "%s | DissentGate" },
   description:
     "A research model that approves a card payment, blocks it or asks a person, by looking at what the card did before.",
+  metadataBase: siteUrl,
+  alternates: siteUrl ? { canonical: "./" } : undefined,
   // Kept out of search results until launch.
-  robots: operator ? undefined : { index: false },
+  robots: siteUrl ? undefined : { index: false },
 };
 export const viewport: Viewport = { themeColor: "#0b2327" };
 
@@ -27,12 +30,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <header className={styles.header}>
           <div className={`page ${styles.bar}`}>
             <Link href="/" className={styles.name}><Logo /> DissentGate</Link>
-            <nav aria-label="Main">
-              <Link href="/demo">Demo</Link>
-              <Link href="/research">Research</Link>
-              <Link href="/about">About</Link>
-              <a href={repository}>Code</a>
-            </nav>
+            <MainMenu />
           </div>
         </header>
         <main id="content">{children}</main>
@@ -44,6 +42,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </div>
             <nav aria-label="The author's accounts">
               {accounts.map((account) => <a key={account.name} href={account.href} rel="me">{account.name}</a>)}
+            </nav>
+            <nav aria-label="Project">
+              <a href={repository}>Code on GitHub</a>
+              <a href={`${repository}/issues`}>Report a problem</a>
             </nav>
             <nav aria-label="Legal">
               {legalPages.map((page) => <Link key={page.href} href={page.href}>{page.label}</Link>)}

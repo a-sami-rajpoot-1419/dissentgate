@@ -1,11 +1,18 @@
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
 const call = (page: Page, name: "Approve" | "Block") => page.getByRole("button", { name, exact: true }).click();
 const row = (page: Page, name: string) => page.getByRole("row").filter({ has: page.getByRole("rowheader", { name, exact: true }) });
 
+const paths = [
+  ...["/", "/findings", "/benchmarks", "/research", "/about", "/docs", "/docs/report", "/docs/api", "/docs/architecture"],
+  ...["/docs/deployment", "/docs/decisions", "/docs/results/stage-2", "/terms", "/privacy", "/cookies", "/data-credits", "/nothing-here"],
+];
+
 for (const width of [360, 768, 1440]) {
   test(`pages fit and are accessible at ${width} px`, async ({ page }) => {
+    test.setTimeout(90_000); // many pages, each with a full accessibility check
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width, height: 800 });
     const check = async (where: string) => {
@@ -14,7 +21,7 @@ for (const width of [360, 768, 1440]) {
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`), where).toEqual([]);
     };
-    for (const path of ["/", "/research", "/about", "/data-credits", "/privacy", "/nothing-here"]) {
+    for (const path of paths) {
       await page.goto(path);
       await check(path);
     }
@@ -117,6 +124,84 @@ test("the research page shows every round, and the map leads to it", async ({ pa
   await page.getByRole("link", { name: /^The last try at voting/ }).click();
   await expect(page.locator("#final-try")).toBeInViewport();
   await expect(page.locator("#final-try")).toContainText("Failed");
+});
+
+test("every internal link on every page leads somewhere", async ({ request }) => {
+  test.setTimeout(60_000);
+  const [waiting, ids, links] = [["/"], new Map<string, Set<string>>(), new Set<string>()];
+  for (let path = waiting.pop(); path; path = waiting.pop()) {
+    if (ids.has(path)) continue;
+    const answer = await request.get(path);
+    expect(answer.status(), path).toBe(200);
+    const html = await answer.text();
+    ids.set(path, new Set([...html.matchAll(/ id="([^"]+)"/g)].map((found) => found[1] ?? "")));
+    for (const [, href = ""] of html.matchAll(/<a [^>]*href="([/#][^"]*)"/g)) {
+      const link = href.startsWith("#") ? path + href : href;
+      links.add(link);
+      waiting.push(link.split("#")[0] ?? "/");
+    }
+  }
+  expect(ids.size).toBeGreaterThan(35);
+  for (const link of links) {
+    const [path = "", id] = link.split("#");
+    if (id) expect(ids.get(path)?.has(id), link).toBe(true);
+  }
+});
+
+test("the search box finds a heading and opens it", async ({ page }) => {
+  await page.goto("/docs");
+  const box = page.getByRole("searchbox", { name: "Search titles and headings" });
+  await box.fill("zebra crossing");
+  await expect(page.getByText("No heading has these words.")).toBeVisible();
+  await box.fill("wrong could");
+  await page.getByRole("link", { name: /What could make us wrong/ }).click();
+  await expect(page).toHaveURL(/\/docs\/report#7-what-could-make-us-wrong$/);
+  await expect(page.getByRole("heading", { name: /What could make us wrong/ })).toBeInViewport();
+});
+
+test("a search list that does not load is explained, and typing tries again", async ({ page }) => {
+  let offline = true;
+  await page.route("**/docs/search.json", (route) => (offline ? route.abort() : route.continue()));
+  await page.goto("/docs");
+  const box = page.getByRole("searchbox");
+  await box.fill("exam");
+  await expect(page.getByText("The search list didn't load")).toBeVisible();
+  offline = false;
+  await box.fill("final exam");
+  await expect(page.getByRole("search").getByRole("link", { name: /The final exam/ }).first()).toBeVisible();
+});
+
+test("our drawings hold the same words as the diagrams on GitHub", async ({ page }) => {
+  const words = (text: string) => text.replace(/<br\/?>|\s/g, "");
+  let checked = 0;
+  for (const [path, file] of [["/docs/report", "REPORT.md"], ["/docs/architecture", "ARCHITECTURE.md"], ["/docs/scope", "SCOPE.md"]] as const) {
+    await page.goto(path);
+    const drawings = await page.locator("figure svg").evaluateAll((all) => all.map((svg) => svg.textContent ?? ""));
+    const codes = [...readFileSync(`../docs/${file}`, "utf8").matchAll(/```mermaid\n([\s\S]*?)```/g)].map((found) => found[1] ?? "");
+    expect(drawings).toHaveLength(codes.length);
+    const tight = await page.locator("figure svg g").evaluateAll((all) =>
+      (all as SVGGElement[]).filter((g) => (g.querySelector("rect")?.width.baseVal.value ?? 0) < (g.querySelector("text")?.getBBox().width ?? 0) + 8).map((g) => g.textContent));
+    expect(tight, "words that touch the edge of their box").toEqual([]);
+    codes.forEach((code, i) => {
+      const drawing = words(drawings[i] ?? "");
+      const lines = code.split("\n").filter((line) => !line.includes("acc")).join("\n");
+      const labels = [
+        ...[...lines.matchAll(/\w[[({]+"?([^"\])}\n]+)"?[\])}]+/g)].map((found) => found[1]),
+        ...[...lines.matchAll(/\|"?([^"|]+)"?\|/g)].map((found) => found[1]),
+        ...[...lines.matchAll(/(?:>>|\bas )\w*:? ?(.+)/g)].map((found) => found[1]),
+      ];
+      expect(labels.length, code).toBeGreaterThan(5);
+      for (const label of labels) expect(drawing, label).toContain(words(label ?? ""));
+      checked += labels.length;
+    });
+  }
+  expect(checked).toBeGreaterThan(30);
+});
+
+test("the site stays out of search engines until it has a public address", async ({ page, request }) => {
+  await page.goto("/docs/report");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+  expect(await (await request.get("/sitemap.xml")).text()).not.toContain("<url>");
 });
 
 test("the about page names the author and every account", async ({ page }) => {

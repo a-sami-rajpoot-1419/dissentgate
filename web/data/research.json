@@ -414,6 +414,100 @@
       ]
     }
   ],
+  "questions": [
+    {
+      "question": "Do several models together cost less than the best one?",
+      "answer": "Not reliably",
+      "verdict": "failed",
+      "why": "An average, stacking, a published method and a method of our own all came close to the best single model. None beat it by a margin we could confirm.",
+      "numbers": [
+        [
+          "Stacking on bank account applications, change in cost",
+          "+0.2%"
+        ],
+        [
+          "Our method on real card payments, saving in two periods",
+          "+2.0% / -1.8%"
+        ],
+        [
+          "Our trees alone on simulated cards, fraud caught",
+          "89.0%"
+        ],
+        [
+          "The same trees joined with a network",
+          "85.4%"
+        ]
+      ],
+      "limit": "After a repair, our method was ahead of the trees by a hair in both periods. That is too little to confirm.",
+      "page": "final-try"
+    },
+    {
+      "question": "Is disagreement between models a good reason to ask a person?",
+      "answer": "No better than expected cost",
+      "verdict": "failed",
+      "why": "The simple rule sends the payments where a review saves the most expected cost. Choosing by disagreement usually did worse.",
+      "numbers": [
+        [
+          "Comparisons it lost, bank account applications",
+          "25 of 25"
+        ],
+        [
+          "Comparisons it lost, real card payments",
+          "14 of 25"
+        ]
+      ],
+      "limit": "Letting disagreement decide a quarter of the order helped some methods later. We did not test that on fresh data.",
+      "page": "stage-3-cards"
+    },
+    {
+      "question": "What holds the decisions back: the voting or the models?",
+      "answer": "The models",
+      "verdict": "explained",
+      "why": "We gave the voting perfect weights, which is impossible in real use. Nearly all of the avoidable cost was still there.",
+      "numbers": [
+        [
+          "Left with perfect weights, real card payments",
+          "89.0%"
+        ],
+        [
+          "Left with perfect weights, bank account applications",
+          "99.9%"
+        ]
+      ],
+      "limit": "Some of that cost can never be removed, because some fraud looks just like an honest payment.",
+      "page": "health-check"
+    },
+    {
+      "question": "Does knowing a card's past help?",
+      "answer": "Yes, under conditions",
+      "verdict": "worked",
+      "why": "It gave our best result on simulated payments. On real ones it saved money only while recent confirmed frauds were known.",
+      "numbers": [
+        [
+          "Simulated payments, our model",
+          "86.9%"
+        ],
+        [
+          "Simulated payments, best published network",
+          "85.0%"
+        ],
+        [
+          "Real payments, our own tests, cost saved",
+          "+10.1% / +11.9%"
+        ],
+        [
+          "Real payments, Kaggle score with memory (top 72%)",
+          "0.895"
+        ],
+        [
+          "Real payments, Kaggle score without (top 50%)",
+          "0.911"
+        ]
+      ],
+      "limit": "Card histories are an old idea. Ours is the recipe, in which the model also remembers its own earlier suspicion.",
+      "page": "memory-cause"
+    }
+  ],
   "ideas": [
     {
       "name": "Impostor School",

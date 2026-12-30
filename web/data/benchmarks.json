@@ -1,0 +1,250 @@
+{
+  "copiedOn": "29 December 2026",
+  "cardHistory": {
+    "views": [
+      "headline",
+      "two false alarms per catch",
+      "with blocked-card attempts",
+      "without test payments"
+    ],
+    "rows": [
+      {
+        "name": "Ours, no fraud answers from these years",
+        "ours": true,
+        "values": [
+          86.9,
+          80.5,
+          94.8,
+          77.8
+        ],
+        "range": [
+          85.3,
+          88.4
+        ]
+      },
+      {
+        "name": "Ours, answers 30 days late",
+        "ours": true,
+        "values": [
+          90.8,
+          83.7,
+          96.6,
+          82.7
+        ],
+        "range": [
+          89.4,
+          92.0
+        ]
+      },
+      {
+        "name": "Teacher 5M, a network of 5 million numbers",
+        "ours": false,
+        "values": [
+          85.0,
+          78.8,
+          93.6,
+          75.3
+        ],
+        "range": null
+      },
+      {
+        "name": "Student 2.6M, a smaller copy of it",
+        "ours": false,
+        "values": [
+          85.0,
+          78.8,
+          93.7,
+          75.0
+        ],
+        "range": null
+      },
+      {
+        "name": "Student 0.4M, smaller still",
+        "ours": false,
+        "values": [
+          83.6,
+          77.1,
+          93.0,
+          73.1
+        ],
+        "range": null
+      },
+      {
+        "name": "Student 0.4M, taught by the labels alone",
+        "ours": false,
+        "values": [
+          79.7,
+          73.2,
+          91.1,
+          67.1
+        ],
+        "range": null
+      },
+      {
+        "name": "XGBoost with 46 hand-made facts",
+        "ours": false,
+        "values": [
+          76.1,
+          68.2,
+          90.7,
+          60.4
+        ],
+        "range": null
+      }
+    ]
+  },
+  "kaggle": [
+    {
+      "name": "First place",
+      "ours": false,
+      "score": 0.9459,
+      "place": null
+    },
+    {
+      "name": "Top 10%",
+      "ours": false,
+      "score": 0.9282,
+      "place": null
+    },
+    {
+      "name": "Top 20%",
+      "ours": false,
+      "score": 0.9264,
+      "place": null
+    },
+    {
+      "name": "Middle team",
+      "ours": false,
+      "score": 0.911,
+      "place": null
+    },
+    {
+      "name": "Ours, without card memory",
+      "ours": true,
+      "score": 0.9111,
+      "place": 3153
+    },
+    {
+      "name": "Ours, with card memory, the agreed entry",
+      "ours": true,
+      "score": 0.8951,
+      "place": 4549
+    }
+  ],
+  "ownSplit": {
+    "columns": [
+      "Period 2",
+      "Period 3"
+    ],
+    "rows": [
+      {
+        "name": "Boosted trees, as they are",
+        "values": [
+          1621.2,
+          1394.3
+        ]
+      },
+      {
+        "name": "Boosted trees, corrected",
+        "values": [
+          1548.8,
+          1353.8
+        ]
+      },
+      {
+        "name": "Equal average of three models",
+        "values": [
+          1503.8,
+          1442.1
+        ]
+      },
+      {
+        "name": "Stacking",
+        "values": [
+          1542.3,
+          1376.9
+        ]
+      },
+      {
+        "name": "DAUNT, rebuilt with our three models",
+        "values": [
+          1519.0,
+          1390.2
+        ]
+      },
+      {
+        "name": "Our combining method",
+        "values": [
+          1474.4,
+          1379.5
+        ]
+      },
+      {
+        "name": "One model with card memory",
+        "values": [
+          1351.3,
+          1192.3
+        ]
+      }
+    ],
+    "saved": [
+      [
+        "+10.1%",
+        "+3.9% to +16.3%"
+      ],
+      [
+        "+11.9%",
+        "+8.5% to +15.0%"
+      ]
+    ]
+  },
+  "applications": {
+    "columns": [
+      "Month 2",
+      "Month 3",
+      "Average"
+    ],
+    "rows": [
+      {
+        "name": "Boosted trees alone",
+        "values": [
+          543.0,
+          534.3,
+          538.6
+        ]
+      },
+      {
+        "name": "Equal average of three models",
+        "values": [
+          555.5,
+          537.2,
+          546.4
+        ]
+      },
+      {
+        "name": "Stacking",
+        "values": [
+          546.8,
+          532.7,
+          539.7
+        ]
+      },
+      {
+        "name": "DAUNT, rebuilt with our three models",
+        "values": [
+          556.0,
+          538.0,
+          547.0
+        ]
+      },
+      {
+        "name": "Our combining method",
+        "values": [
+          546.8,
+          532.7,
+          539.7
+        ]
+      }
+    ]
+  }
+}

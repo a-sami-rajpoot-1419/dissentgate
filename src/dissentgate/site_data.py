@@ -79,9 +79,11 @@ def files(entries: list[dict[str, Any]]) -> dict[Path, str]:
     """Everything the website and the generated documents take from the record."""
     site = collect(entries)
     story = research_story.collect(entries, COPIED)
+    numbers = benchmarks.collect(site)
     return {
         SITE_FILE: json.dumps(site, indent=2) + "\n",
         research_story.SITE_FILE: json.dumps(story, indent=2) + "\n",
         research_story.METHODS_PAGE: research_story.methods_page(story),
-        benchmarks.PAGE: benchmarks.page(site),
+        benchmarks.SITE_FILE: json.dumps(numbers, indent=2) + "\n",
+        benchmarks.PAGE: benchmarks.page(site, numbers),
     }

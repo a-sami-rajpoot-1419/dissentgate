@@ -2,14 +2,15 @@
 .bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 4.25rem; }
 .name { display: inline-flex; align-items: center; gap: 0.6rem; font: 600 clamp(1.1rem, 1rem + 0.8vw, 1.3rem)/1 var(--font-heading), sans-serif; letter-spacing: -0.02em; }
 .header a { color: var(--text); text-decoration: none; }
-.header nav { display: flex; gap: clamp(1rem, 3vw, 2rem); }
+.header nav { display: flex; gap: clamp(0.9rem, 2.2vw, 2rem); }
 .header nav a { padding-block: 0.6rem; white-space: nowrap; }
 .header nav a:hover, .footer a:hover { color: var(--accent); }
+.header nav [aria-current] { color: var(--accent); }
 .footer { border-top: 1px solid var(--line); padding-block: 2rem; color: var(--soft); font-size: var(--size-small); }
 .footer > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 2rem; }
 .footer nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
 .footer a { color: var(--text); padding-block: 0.25rem; }
-@media (max-width: 34rem) {
+@media (max-width: 46rem) {
   .bar { flex-wrap: wrap; gap: 0; padding-block: 0.75rem 0.25rem; }
-  .bar nav { width: 100%; gap: 1.5rem; }
+  .bar nav { width: 100%; flex-wrap: wrap; gap: 0 1.4rem; }
 }
