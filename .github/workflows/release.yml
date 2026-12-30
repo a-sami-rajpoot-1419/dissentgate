@@ -55,7 +55,7 @@ jobs:
       COMMIT: ${{ needs.choose.outputs.commit }}
       SITE_URL: ${{ vars.SITE_URL }}
       API_URL: ${{ vars.API_URL }}
-      VERCEL: .github/release/node_modules/@vercel/vc-native-linux-x64/bin/vercel
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -64,39 +64,46 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
+      # Vercel's tool takes the machine's own Python, which must be the version the service runs on.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
       - name: Every setting is there
-        run: test -n "$SITE_URL" && test -n "$API_URL"
-      - name: Get the hosting tools and refuse changed files
-        env:
-          VERSION: v5.91.2
-          FINGERPRINT: eac856867cad046f08f02bf6e5ae009cd483fd0fd36a68033d0ec05de97403d9
+        run: test -n "$SITE_URL" && test -n "$API_URL" && test -n "$VERCEL_ORG_ID"
+      - name: Get the release tools
         run: |
+          pipx install uv==0.14.0
           npm ci --ignore-scripts --prefix .github/release
-          curl -sSfL -o /tmp/railway.tar.gz "https://github.com/railwayapp/cli/releases/download/$VERSION/railway-$VERSION-x86_64-unknown-linux-musl.tar.gz"
-          echo "$FINGERPRINT  /tmp/railway.tar.gz" | sha256sum --check
-          mkdir -p /tmp/railway && tar -xzf /tmp/railway.tar.gz -C /tmp/railway
-      # The site is built first: if that fails, nothing has been released yet.
+          echo "VERCEL=$PWD/.github/release/node_modules/@vercel/vc-native-linux-x64/bin/vercel" >> "$GITHUB_ENV"
+          echo "SERVICE=$RUNNER_TEMP/service" >> "$GITHUB_ENV"
+      # Both parts are built first: if a build fails, nothing has been released yet.
+      - name: Build the model service
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_API_PROJECT_ID }}
+        run: |
+          service/stage.sh "$COMMIT" "$SERVICE"
+          cd "$SERVICE"
+          "$VERCEL" pull --yes --environment=production
+          "$VERCEL" build --prod
       - name: Build the site
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_SITE_PROJECT_ID }}
         run: |
           "$VERCEL" pull --yes --environment=production
           SITE_COMMIT="$COMMIT" "$VERCEL" build --prod
       - name: Release the model service
         env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-        run: |
-          echo "$COMMIT" > src/dissentgate/commit.txt
-          /tmp/railway/railway up --ci --service dissentgate-api --message "$COMMIT"
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_API_PROJECT_ID }}
+        run: cd "$SERVICE" && "$VERCEL" deploy --prebuilt --prod --yes
       - name: Wait until the new service answers
         run: node web/e2e/smoke.mts service "$API_URL" "$COMMIT"
       - name: Release the site
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_SITE_PROJECT_ID }}
         run: '"$VERCEL" deploy --prebuilt --prod --yes'
       - name: Test the public site
         run: node web/e2e/smoke.mts site "$SITE_URL" "$COMMIT"

@@ -26,18 +26,18 @@ export default function Privacy() {
         rows={[
           [
             "IP address, browser type, page and time of a visit",
-            "Vercel hosts the website and needs these to deliver it and keep it secure",
+            "Vercel hosts the site and needs these to deliver it and keep it secure",
             "The logs we can open are kept for up to 1 hour. Vercel keeps its own records as its notice says",
           ],
           [
             "The example card and the changes you make in the demo",
-            "Our model service, hosted by Railway, judges the payment",
+            "Our model service, also hosted by Vercel, judges the payment",
             "Not stored by us. The answer goes back to your browser",
           ],
           [
             "Technical logs of the model service: time, address asked for, result and a random reference",
             "To find faults. They do not hold your IP address or your changes",
-            "Up to 7 days",
+            "The logs we can open are kept for up to 1 hour. Vercel keeps its own records as its notice says",
           ],
           [
             "Your email address and message, if you write to us",
@@ -52,12 +52,8 @@ export default function Privacy() {
       <h2>Who else is involved</h2>
       <ul>
         <li>
-          <strong>Vercel</strong> hosts the website. See its{" "}
+          <strong>Vercel</strong> hosts the website and the model service. See its{" "}
           <a href="https://vercel.com/legal/privacy-notice">privacy notice</a>.
-        </li>
-        <li>
-          <strong>Railway</strong> hosts the model service. Your browser never contacts it directly. See its{" "}
-          <a href="https://railway.com/legal/privacy">privacy policy</a>.
         </li>
         <li>
           <strong>Google</strong> handles our email, if you write to us.
