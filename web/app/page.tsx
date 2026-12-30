@@ -2,9 +2,11 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/Button";
 import { DataTable } from "@/components/DataTable";
 import { DecisionBadge } from "@/components/DecisionBadge";
+import { Facts } from "@/components/Facts";
 import { GateScene } from "@/components/GateScene";
 import { RoundMap } from "@/components/RoundMap";
 import { Stat } from "@/components/Stat";
+import { author } from "@/lib/author";
 import { percent, results } from "@/lib/results";
 import { story } from "@/lib/research";
 import { repository, resultPage } from "@/lib/site";
@@ -39,6 +41,7 @@ const findings = [
 export default function Home() {
   return (
     <>
+      <Facts facts={{ "@type": "SoftwareSourceCode", name: "DissentGate", description: "A research model for card fraud that remembers what a card did before.", codeRepository: repository, programmingLanguage: ["Python", "TypeScript"], license: "https://www.apache.org/licenses/LICENSE-2.0", author: { "@type": "Person", name: author.name, url: author.portfolio } }} />
       <section className={`page ${styles.hero}`}>
         <div>
           <h1>Every card has a past. <span>The gate remembers it.</span></h1>
@@ -76,6 +79,7 @@ export default function Home() {
             </li>
           ))}
         </ol>
+        <p className={styles.more}><Link href="/findings">All findings, and what is not proven</Link></p>
       </section>
 
       <section className={`page section ${styles.tried}`}>

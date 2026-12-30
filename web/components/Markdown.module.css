@@ -1,0 +1,17 @@
+.text { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.text > p, .text > ul, .text > ol { max-width: 44rem; }
+.text h2 { font-size: var(--size-h2-text); margin-top: 2.25rem; line-height: 1.15; }
+.text h3 { margin-top: 1.25rem; line-height: 1.25; }
+.text h4 { margin: 0.75rem 0 0; font-size: var(--size-body); }
+.text ul, .text ol { margin: 0; padding-left: 1.4rem; display: grid; gap: 0.5rem; }
+.text li > ul { margin-top: 0.5rem; }
+.text .task { list-style: none; margin-left: -1.4rem; }
+.check { color: var(--accent); font-weight: 600; }
+.anchor { margin-left: 0.4em; color: var(--control); text-decoration: none; opacity: 0; }
+.text :is(h2, h3, h4):hover .anchor, .anchor:focus-visible { opacity: 1; }
+.text code { font: 0.92em/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; color: var(--accent); overflow-wrap: anywhere; }
+.code { margin: 0; padding: 1rem 1.1rem; overflow-x: auto; background: var(--panel); border-radius: var(--round); }
+.text .code code { color: var(--text); overflow-wrap: normal; }
+.date { white-space: nowrap; }
+.long { display: block; min-width: 16rem; }
+@media (hover: none) { .anchor { opacity: 1; } }

@@ -74,7 +74,7 @@ Version 1 has no language model, so its app has no prompts to attack. Two rules 
 - They describe what the site really does. When the site starts storing or sending something new, the pages change in the same pull request.
 - **Cookies:** none, so no banner is shown. Anything optional, such as analytics, needs the owner's approval first and the visitor's agreement, with "Reject" as easy as "Accept".
 - **Data credits** list each dataset, its authors and its licence.
-- Pages are marked as drafts until the owner supplies the operator name, country and contact. They are written in good faith and are not legal advice; a lawyer should review them before any commercial use.
+- The owner approves every change to these pages. They name the operator, country and contact. They are written in good faith and are not legal advice; a lawyer should review them before any commercial use.
 
 ## Code and checks
 

@@ -165,6 +165,8 @@ Measured on the development laptop: Intel i5-10310U, 8 threads, 30 GB memory, **
 
 ```mermaid
 flowchart LR
+  accTitle: The system as first planned
+  accDescr: Dataset scripts feed training and evaluation, which writes the experiment record and checked model files. The backend API uses the model files and a Postgres database. The website uses the API and the record. The database was never built.
   D[Dataset scripts] --> T[Training and evaluation]
   T --> R[(Experiment record)]
   T --> M[Checked model files]

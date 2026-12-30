@@ -1,11 +1,15 @@
-type Operator = { name: string; country: string; contact: string };
+import { author } from "./author.ts";
 
-/** Supplied by the owner before launch. While null, legal pages say they are drafts. */
-export const operator: Operator | null = null as Operator | null;
+/** Who runs the site, as named on the legal pages. */
+export const operator = { name: author.name, country: "Pakistan", contact: author.email };
+/** The day the owner last approved the legal text. */
+export const legalUpdated = "30 December 2026";
+
+/** The public address, set at launch only. Without it, search engines are asked to stay away. */
+export const siteUrl = process.env.SITE_URL ? new URL(process.env.SITE_URL) : null;
 
 export const repository = "https://github.com/a-sami-rajpoot-1419/dissentgate";
-export const resultPage = (name: string) => `${repository}/blob/main/docs/results/${name}.md`;
-export const legalUpdated = "23 December 2026";
+export const resultPage = (name: string) => `/docs/results/${name}`;
 
 export const legalPages = [
   { href: "/terms", label: "Terms" },

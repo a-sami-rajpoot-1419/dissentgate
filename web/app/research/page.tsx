@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ButtonLink } from "@/components/Button";
 import { DataTable } from "@/components/DataTable";
+import { Evidence } from "@/components/Evidence";
 import { RoundMap } from "@/components/RoundMap";
-import { day, hours, type Round, story, verdictOf } from "@/lib/research";
+import { day, hours, story } from "@/lib/research";
 import { resultPage } from "@/lib/site";
 import styles from "./page.module.css";
 
@@ -10,7 +12,7 @@ export const metadata: Metadata = {
   title: "Research",
   description: "Every method we tried against card fraud, what happened, what failed and what we learned.",
 };
-const { effort, rounds, ideas, mistakes, ours, borrowed } = story;
+const { effort, rounds, ideas, mistakes } = story;
 
 export default function Research() {
   return (
@@ -48,7 +50,13 @@ export default function Research() {
       </section>
 
       <section className={`page section ${styles.rounds}`} aria-label="The rounds in detail">
-        {rounds.map((round) => <RoundStory key={round.id} round={round} />)}
+        {rounds.map((round) => (
+          <Evidence
+            key={round.id} id={round.id} verdict={round.verdict} title={round.title} heading={round.question}
+            before={round.tried} numbers={round.numbers} after={round.result} lesson={round.lesson} page={round.page}
+            note={<>{round.datasets.join(" and ")}<br />{round.runs} {round.runs === 1 ? "run" : "runs"}, {hours(round.minutes)}, {day(round.to)}</>}
+          />
+        ))}
       </section>
 
       <section className={styles.band}>
@@ -67,57 +75,18 @@ export default function Research() {
         <h2>Our own mistakes</h2>
         <ul className={styles.mistakes}>
           {mistakes.map((slip) => (
-            <li key={slip.title}><h3>{slip.title}</h3><p className="muted">{slip.text} <a href={resultPage(slip.page)}>Details</a></p></li>
+            <li key={slip.title}><h3>{slip.title}</h3><p className="muted">{slip.text} <Link href={resultPage(slip.page)}>Details</Link></p></li>
           ))}
         </ul>
       </section>
 
       <section className={styles.band}>
-        <div className={`page section ${styles.credit}`}>
-          <div className={styles.stack}>
-            <h2>What is ours</h2>
-            <ul>{ours.map((part) => <li key={part}>{part}</li>)}</ul>
-          </div>
-          <div className={styles.stack}>
-            <h2>What is borrowed</h2>
-            <DataTable caption="Other people's work we built on" head={["What", "Whose", "How we used it"]} rows={borrowed.map((part) => [part.name, part.source, part.use])} />
-          </div>
+        <div className={`page section ${styles.stack}`}>
+          <h2>What it adds up to</h2>
+          <p className="lead">The findings page answers the four questions, and says what is ours, what is borrowed and what is not proven.</p>
+          <div><ButtonLink href="/findings">Read the findings</ButtonLink></div>
         </div>
       </section>
-
-      <section className={`page section ${styles.stack}`}>
-        <h2>What is still not proven</h2>
-        <ul>
-          <li>That it works at a real bank. Our best result is on simulated payments.</li>
-          <li>That it works for new customers. The people in the exam were not new to the model.</li>
-          <li>That the limits for asking a person are right. They were set after the exam.</li>
-        </ul>
-        <div><ButtonLink href="/demo">Try the model yourself</ButtonLink></div>
-      </section>
     </>
-  );
-}
-
-function RoundStory({ round }: { round: Round }) {
-  const { name, colour } = verdictOf(round);
-  return (
-    <article id={round.id} className={styles.round}>
-      <header>
-        <p style={{ color: colour }}>{name}</p>
-        <h2>{round.title}</h2>
-        <p className="muted small">
-          {round.datasets.join(" and ")}<br />
-          {round.runs} {round.runs === 1 ? "run" : "runs"}, {hours(round.minutes)}, {day(round.to)}
-        </p>
-      </header>
-      <div>
-        <h3>{round.question}</h3>
-        <p>{round.tried}</p>
-        <dl>{round.numbers.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-        <p>{round.result}</p>
-        <p className={styles.lesson} style={{ borderColor: colour }}>{round.lesson}</p>
-        <a href={resultPage(round.page)}>Full results<span className="hidden-text"> of {round.title}</span></a>
-      </div>
-    </article>
   );
 }

@@ -134,6 +134,13 @@ class Pages:
                     return cells[head.index(column)]
         raise StoryError(f"{page} has no cell {row!r} / {column!r}")
 
+    def said(self, page: str, pattern: str) -> str:
+        """A number that the page gives in a sentence and not in a table."""
+        self.tables(page)  # refuses a page that is not generated
+        if found := re.search(pattern, (self.folder / f"{page}.md").read_text()):
+            return found.group(1)
+        raise StoryError(f"{page} does not say {pattern!r}")
+
 
 def _points(value: float) -> str:
     return f"{value:+.3f}"
@@ -443,6 +450,94 @@ def rounds(entries: Entries, pages: Pages, copied: dict[str, Any]) -> list[Round
     ]
 
 
+def questions(pages: Pages, story: list[Round]) -> list[dict[str, Any]]:
+    """The four questions of the report, each with the evidence that decided the answer."""
+    cell = pages.cell
+    shown = {item.id: item.numbers for item in story}
+    worse = "expected cost did,?\\*{0,2},? in "
+    baf = pages.said("stage-3", worse + r"(\d+ of \d+)")
+    cards = pages.said("stage-3-cards", worse + r"(\d+ of \d+)")
+    part = "Models' part"
+    fair = [cell("stage-3-last-round", "Our method", f"Saving, period {p}") for p in (2, 3)]
+    memory = [cell("card-memory", p, "Saving") for p in ("Period 2", "Period 3")]
+    parts = [
+        (
+            "Do several models together cost less than the best one?",
+            "Not reliably",
+            "failed",
+            "An average, stacking, a published method and a method of our own all came close to "
+            "the best single model. None beat it by a margin we could confirm.",
+            [
+                ("Stacking on bank account applications, change in cost", shown["voting"][0][1]),
+                (
+                    "Our method on real card payments, saving in two periods",
+                    " / ".join(saving.split(" ")[0] for saving in fair),
+                ),
+                ("Our trees alone on simulated cards, fraud caught", shown["final-try"][0][1]),
+                ("The same trees joined with a network", shown["final-try"][1][1]),
+            ],
+            "After a repair, our method was ahead of the trees by a hair in both periods. That is "
+            "too little to confirm.",
+            "final-try",
+        ),
+        (
+            "Is disagreement between models a good reason to ask a person?",
+            "No better than expected cost",
+            "failed",
+            "The simple rule sends the payments where a review saves the most expected cost. "
+            "Choosing by disagreement usually did worse.",
+            [
+                ("Comparisons it lost, bank account applications", baf),
+                ("Comparisons it lost, real card payments", cards),
+            ],
+            "Letting disagreement decide a quarter of the order helped some methods later. We did "
+            "not test that on fresh data.",
+            "stage-3-cards",
+        ),
+        (
+            "What holds the decisions back: the voting or the models?",
+            "The models",
+            "explained",
+            "We gave the voting perfect weights, which is impossible in real use. Nearly all of "
+            "the avoidable cost was still there.",
+            [
+                (
+                    "Left with perfect weights, real card payments",
+                    cell("health-check", "Card payments, network repaired", part),
+                ),
+                (
+                    "Left with perfect weights, bank account applications",
+                    cell("health-check", "Account applications", part),
+                ),
+            ],
+            "Some of that cost can never be removed, because some fraud looks just like an honest "
+            "payment.",
+            "health-check",
+        ),
+        (
+            "Does knowing a card's past help?",
+            "Yes, under conditions",
+            "worked",
+            "It gave our best result on simulated payments. On real ones it saved money only "
+            "while recent confirmed frauds were known.",
+            [
+                ("Simulated payments, our model", shown["exam"][0][1]),
+                ("Simulated payments, best published network", shown["exam"][1][1]),
+                ("Real payments, our own tests, cost saved", " / ".join(memory)),
+                *(
+                    (f"Real payments, Kaggle score {name.lower()}", score)
+                    for name, score in shown["kaggle"]
+                ),
+            ],
+            "Card histories are an old idea. Ours is the recipe, in which the model also "
+            "remembers its own earlier suspicion.",
+            "memory-cause",
+        ),
+    ]
+    keys = ("question", "answer", "verdict", "why", "numbers", "limit", "page")
+    return [dict(zip(keys, part, strict=True)) for part in parts]
+
+
 def _own_saving(pages: Pages, row: str, column: str) -> str:
     """The second table of the page, which compares with the trees' own scores."""
     for head, _, *body in pages.tables("stage-3-cards"):
@@ -492,6 +587,7 @@ def collect(entries: Entries, copied: dict[str, Any], folder: Path = RESULTS) ->
             {**{k: v for k, v in asdict(r).items() if k != "stages"}, **_runs(entries, r.stages)}
             for r in story
         ],
+        "questions": questions(pages, story),
         "ideas": [asdict(idea) for idea in ideas],
         "mistakes": [dict(zip(("title", "text", "page"), m, strict=True)) for m in MISTAKES],
         "borrowed": [dict(zip(("name", "source", "use"), b, strict=True)) for b in BORROWED],

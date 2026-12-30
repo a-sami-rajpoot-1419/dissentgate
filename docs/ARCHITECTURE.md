@@ -6,6 +6,8 @@ DissentGate has two halves. The **research** half trains and judges models on a 
 
 ```mermaid
 flowchart TB
+  accTitle: The whole system
+  accDescr: Research on a laptop turns datasets into experiments, a record, result pages and a model file. In the live demo, the browser talks to the website, and the website talks to the model service with a secret token.
   subgraph research["Research, on a laptop"]
     D[Datasets] --> X[Experiments]
     X --> R[(Experiment record)]
@@ -28,6 +30,8 @@ flowchart TB
 
 ```mermaid
 sequenceDiagram
+  accTitle: What happens to one payment
+  accDescr: The browser sends an example card, a step and changes to the website. The website adds the token and asks the model service, which checks every field, judges with and without card memory, and answers. The website returns the answer without the token.
   participant B as Browser
   participant W as Website
   participant S as Model service
@@ -64,6 +68,7 @@ The model itself is described in the [report](REPORT.md#43-the-final-model) and 
 | Model files hold plain numbers | Opening some model formats can run hidden code. These cannot |
 | The file must match a fingerprint | A swapped or damaged model is refused at the start |
 | One module judges in tests and live | The model that was tested is the model that runs |
+| The site's document pages are built from the files in `docs/` | The text exists once, so the site and GitHub cannot say different things |
 | Published numbers are generated | A test fails if a page and the record differ |
 | Four judgements at a time per server | The rest wait up to two seconds, then get a clear "busy" answer |
 

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ButtonLink } from "@/components/Button";
 import { DataTable } from "@/components/DataTable";
+import { Facts } from "@/components/Facts";
 import { accounts, author, jobs, papers, projects, skills } from "@/lib/author";
 import { repository } from "@/lib/site";
 import styles from "./page.module.css";
@@ -13,6 +15,7 @@ export const metadata: Metadata = {
 export default function About() {
   return (
     <>
+      <Facts facts={{ "@type": "ProfilePage", mainEntity: { "@type": "Person", name: author.name, jobTitle: author.role, url: author.portfolio, sameAs: accounts.filter(({ href }) => href.startsWith("https")).map(({ href }) => href) } }} />
       <section className={`page ${styles.intro}`}>
         <div className={styles.stack}>
           <h1>{author.name}</h1>
@@ -65,7 +68,7 @@ export default function About() {
       <section className={styles.band}>
         <div className={`page section ${styles.stack}`}>
           <h2>Using DissentGate</h2>
-          <p className="lead">The code and the released model are free under the Apache 2.0 licence. The datasets keep their own terms, listed under <a href="/data-credits">data credits</a>.</p>
+          <p className="lead">The code and the released model are free under the Apache 2.0 licence, and the report under CC BY 4.0. The datasets keep their own terms, listed under <Link href="/data-credits">data credits</Link>.</p>
           <DataTable
             caption="What it is good for"
             head={["Use", "Fine?", "Why"]}
@@ -77,8 +80,9 @@ export default function About() {
           />
           <h3>Check or repeat the work</h3>
           <ul>
-            <li><a href={`${repository}/releases/tag/model-v1`}>Download the model</a> and compare its fingerprint with the <a href={`${repository}/blob/main/docs/MODEL_CARD.md`}>model card</a>.</li>
+            <li><a href={`${repository}/releases/tag/model-v1`}>Download the model</a> and compare its fingerprint with the <Link href="/docs/model-card">model card</Link>.</li>
             <li><a href={`${repository}#readme`}>Install the code</a> and run <code>uv run dissentgate check-record experiments/registry.jsonl</code>. It tells you if any recorded run was changed.</li>
+            <li><Link href="/docs/reproduce">Rebuild the model or rerun the research.</Link> The guide has three levels, from minutes to a day.</li>
             <li>Found a mistake? <a href={`${repository}/issues`}>Open an issue</a> or email me.</li>
           </ul>
           <h3>Cite it</h3>

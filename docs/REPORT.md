@@ -75,6 +75,8 @@ The three starting models are boosted trees, logistic regression and a small neu
 
 ```mermaid
 flowchart LR
+  accTitle: How the final model judges a payment
+  accDescr: The first look gives a new payment a suspicion, which is remembered. The second look sees the payment, the card's past and the suspicion of earlier payments. It gives a chance of fraud, and the prices turn that into approve, ask a person or block.
   P[New payment] --> F["First look<br/>3 tree models"]
   F --> S[Suspicion, remembered]
   P --> T["Second look<br/>5 tree models"]

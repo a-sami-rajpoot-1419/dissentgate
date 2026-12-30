@@ -10,7 +10,7 @@ export const verdicts = {
   unclear: { name: "Unclear", colour: "var(--ask)" },
   explained: { name: "Found a cause", colour: "var(--accent)" },
 };
-export const verdictOf = (round: Round) => verdicts[round.verdict as keyof typeof verdicts];
+export const verdictOf = (round: { verdict: string }) => verdicts[round.verdict as keyof typeof verdicts];
 
 export const hours = (minutes: number) =>
   minutes < 90 ? `${minutes} min` : `${(minutes / 60).toFixed(1)} hours`;
