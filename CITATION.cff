@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: If you use this work, please cite it as below.
+title: "DissentGate: fraud decisions with a memory of the card"
+type: software
+authors:
+  - family-names: Bin Anwar
+    given-names: Abdul Sami
+    website: https://abdulsamibinanwar.vercel.app
+repository-code: https://github.com/a-sami-rajpoot-1419/dissentgate
+license: Apache-2.0
+date-released: 2026-12-29
+keywords:
+  - fraud detection
+  - ensemble learning
+  - reproducible research
