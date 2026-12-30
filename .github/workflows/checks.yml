@@ -64,6 +64,10 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
+      # Vercel's tool takes the machine's own Python, which must be the version the service runs on.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
       - name: Build the container
         run: |
           echo "$GITHUB_SHA" > src/dissentgate/commit.txt
