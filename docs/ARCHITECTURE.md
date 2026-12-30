@@ -85,7 +85,7 @@ The model itself is described in the [report](REPORT.md#43-the-final-model) and 
 ## Known limits
 
 - The limit on work at one time is per server, not across servers.
-- There is no limit per visitor yet. It is planned at the website's edge before launch.
+- The limit per visitor, 60 requests a minute, is counted by Vercel's firewall for each region, not worldwide.
 - The model is fixed. It is not retrained, and it [ages](results/final-exam.md#does-it-get-worse-with-time).
 
 See also the [API](API.md) and [Deployment](DEPLOYMENT.md).

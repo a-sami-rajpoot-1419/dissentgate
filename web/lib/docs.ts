@@ -46,7 +46,7 @@ export const groups: { title: string; pages: Entry[] }[] = [
       {
         file: "docs/DEPLOYMENT.md",
         name: "Deployment",
-        about: "Where it runs, its settings and what is left before launch.",
+        about: "Where it runs, its settings, and how to release or go back.",
       },
     ],
   },

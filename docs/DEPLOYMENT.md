@@ -1,13 +1,13 @@
 # Deployment
 
-**Status, 30 December 2026: nothing is deployed.** The release pipeline is written and switched off. Its parts were rehearsed on a laptop, as told below. It has not yet run against the real hosts.
+**Status, 30 December 2026: live at [dissentgate.vercel.app](https://dissentgate.vercel.app).** The first release went through the pipeline below, with the owner's approval. Going back has been rehearsed on a laptop, not yet on Vercel.
 
 ## Where each part goes
 
 | Part | Host | Status |
 |---|---|---|
-| Website, `web/` | Vercel | Ready, not released |
-| Model service, `service/` | Vercel, as a second project | Ready, not released |
+| Website, `web/` | Vercel, project `dissentgate` | Live |
+| Model service, `service/` | Vercel, project `dissentgate-api` | Live |
 | The same service as a container, `Dockerfile` | Nowhere. For trying it, for the checks and for moving to another host | Works |
 | Database | None | Nothing is stored |
 
@@ -17,7 +17,7 @@
 |---|---|---|
 | `DISSENTGATE_API_TOKEN` | Both | The same random secret, at least 32 characters |
 | `DISSENTGATE_API_URL` | Website | Address of the model service |
-| `SITE_URL` | Website, while it is built | The public address, such as `https://example.org`. Set it at launch only. Without it the site asks search engines to stay away and has no sitemap |
+| `SITE_URL` | Website, while it is built | The public address, such as `https://example.org`. The release sets it. Without it the site asks search engines to stay away and has no sitemap |
 | `SITE_COMMIT` | Website, while it is built | Set by the release. The footer shows it |
 | `DISSENTGATE_FILES_DIR` | Service | Set already, by the container and by `service/app.py` |
 | `PORT` | Service | Set by the host. 8000 if missing |
@@ -40,7 +40,7 @@ docker run --rm -d --read-only --memory 512m -p 127.0.0.1:8000:8000 -e DISSENTGA
 
 ## What the free plans allow
 
-Read on Vercel's own pages on 30 December 2026. Check again before launch. Going over a limit pauses the feature, usually for up to 30 days. It does not cost money as long as the account stays on Hobby and buys nothing extra. The plan is for personal, non-commercial use.
+Read on Vercel's own pages on 30 December 2026. Going over a limit pauses the feature, usually for up to 30 days. It does not cost money as long as the account stays on Hobby and buys nothing extra. The plan is for personal, non-commercial use.
 
 | Page | Limit | What it means here |
 |---|---|---|
@@ -68,7 +68,7 @@ Run the `release` workflow by hand and give it the last good commit. It takes th
 
 **Rehearsed on a laptop, 30 December 2026:** version A was released, then B, then A again, with the service in its container. The tests passed each time, and they refused A while B was running. **Not tried yet:** the same on Vercel.
 
-## Set up once, at launch
+## Set up once, done at launch
 
 | Where | What |
 |---|---|
@@ -80,16 +80,30 @@ Run the `release` workflow by hand and give it the last good commit. It takes th
 | GitHub, environment `production`, variables | `SITE_URL`, `API_URL`, `VERCEL_ORG_ID`, `VERCEL_SITE_PROJECT_ID`, `VERCEL_API_PROJECT_ID` |
 | GitHub, repository variable | `RELEASE_ENABLED` = `true`, last of all |
 
+## Checked on the public site
+
+By hand from one laptop, right after the first release on 30 December 2026.
+
+| Check | Result |
+|---|---|
+| Browser tests, Chromium | 15 of 17 passed. The other two only fit a laptop: one expects a site hidden from search engines, one counts the public address as a stranger |
+| Cookies, stored data, other sites contacted | None |
+| 42 questions, beside the same service on a laptop | The same answers |
+| 200 page views, ten at a time | All answered. Half within 0.54 seconds, the slowest 2.05 |
+| 42 questions to the model, five at a time | Half within 0.65 seconds, the slowest 1.28 |
+| Limit per visitor | 60 requests answered in a minute, then 429 |
+
 ## Change the token
 
 Set the new value on the service and on the website, then release both again. Between the two the demo answers with an error, and the other pages keep working.
 
-## Before launch
+## Launch list
 
-- [ ] Limit on requests per visitor switched on
+- [x] Limit on requests per visitor switched on
 - [x] Current free limits checked on the hosts' own pages
-- [ ] Release and going back tried on Vercel
-- [ ] Small load test
+- [x] Release tried on Vercel
+- [ ] Going back tried on Vercel
+- [x] Small load test
 - [x] Going back rehearsed on a laptop
 - [x] Legal pages approved by the owner, 30 December 2026
 - [x] New wording about hosting on the privacy page approved by the owner, 30 December 2026

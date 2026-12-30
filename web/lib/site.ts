@@ -5,7 +5,7 @@ export const operator = { name: author.name, country: "Pakistan", contact: autho
 /** The day the owner last approved the legal text. */
 export const legalUpdated = "30 December 2026";
 
-/** The public address, set at launch only. Without it, search engines are asked to stay away. */
+/** The public address, set by the release. Without it, search engines are asked to stay away. */
 export const siteUrl = process.env.SITE_URL ? new URL(process.env.SITE_URL) : null;
 
 /** The version this site was built from, set by the release. */
