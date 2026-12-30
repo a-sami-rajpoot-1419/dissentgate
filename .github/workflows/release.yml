@@ -1,0 +1,105 @@
+name: release
+# Runs after the checks pass on main, or by hand to go back to an earlier commit.
+# Nothing happens until the repository variable RELEASE_ENABLED is "true", and every
+# release waits for the owner's approval in the "production" environment.
+on:
+  workflow_run:
+    workflows: [checks]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit on main to release. Leave empty for the newest.
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  choose:
+    # A fork can name its branch "main", so the push must come from this repository.
+    if: >-
+      vars.RELEASE_ENABLED == 'true' && (
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      commit: ${{ steps.pick.outputs.commit }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Accept only a commit that is on main and passed every check
+        id: pick
+        env:
+          ASKED: ${{ github.event.workflow_run.head_sha || inputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+        run: .github/release/pick.sh "${ASKED:-$GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+  release:
+    needs: choose
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL }}
+    env:
+      COMMIT: ${{ needs.choose.outputs.commit }}
+      SITE_URL: ${{ vars.SITE_URL }}
+      API_URL: ${{ vars.API_URL }}
+      VERCEL: .github/release/node_modules/@vercel/vc-native-linux-x64/bin/vercel
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.choose.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: Every setting is there
+        run: test -n "$SITE_URL" && test -n "$API_URL"
+      - name: Get the hosting tools and refuse changed files
+        env:
+          VERSION: v5.91.2
+          FINGERPRINT: eac856867cad046f08f02bf6e5ae009cd483fd0fd36a68033d0ec05de97403d9
+        run: |
+          npm ci --ignore-scripts --prefix .github/release
+          curl -sSfL -o /tmp/railway.tar.gz "https://github.com/railwayapp/cli/releases/download/$VERSION/railway-$VERSION-x86_64-unknown-linux-musl.tar.gz"
+          echo "$FINGERPRINT  /tmp/railway.tar.gz" | sha256sum --check
+          mkdir -p /tmp/railway && tar -xzf /tmp/railway.tar.gz -C /tmp/railway
+      # The site is built first: if that fails, nothing has been released yet.
+      - name: Build the site
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: |
+          "$VERCEL" pull --yes --environment=production
+          SITE_COMMIT="$COMMIT" "$VERCEL" build --prod
+      - name: Release the model service
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          echo "$COMMIT" > src/dissentgate/commit.txt
+          /tmp/railway/railway up --ci --service dissentgate-api --message "$COMMIT"
+      - name: Wait until the new service answers
+        run: node web/e2e/smoke.mts service "$API_URL" "$COMMIT"
+      - name: Release the site
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: '"$VERCEL" deploy --prebuilt --prod --yes'
+      - name: Test the public site
+        run: node web/e2e/smoke.mts site "$SITE_URL" "$COMMIT"
+      - name: Say how to go back
+        if: failure()
+        run: echo "::error::The release stopped. To go back, run this workflow by hand with the last good commit. See docs/DEPLOYMENT.md."

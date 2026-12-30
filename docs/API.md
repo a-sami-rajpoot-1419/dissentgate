@@ -4,7 +4,7 @@ The service behind the live demo judges payments of **simulated example cards**.
 
 | Route | Token | What it does |
 |---|---|---|
-| `GET /health` | No | Says that the service is up, and which model it runs |
+| `GET /health` | No | Says that the service is up, which model it runs and which commit it was released from |
 | `GET /v1/model` | Yes | Model fingerprint, prices and lines |
 | `GET /v1/stories` | Yes | The example cards, their steps and the changes allowed |
 | `POST /v1/judge` | Yes | Judges one payment of one example card |

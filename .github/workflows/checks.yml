@@ -1,6 +1,7 @@
 name: checks
 on:
   push:
+    branches: [main]
   pull_request:
 permissions:
   contents: read
@@ -27,8 +28,6 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          # A new branch has no earlier push to compare with, so compare with main.
-          git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE=origin/main
           for name in registry test_looks; do
             file="experiments/$name.jsonl"
             if git cat-file -e "$BASE:$file" 2>/dev/null; then
@@ -50,7 +49,47 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - run: npm run typecheck
+      - run: npm run lint
+      - name: Types, and the fields shared with the model service
+        run: npm run typecheck
       - run: npm test
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
+  product:
+    # The container and the website together, as visitors get them.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: Build the container
+        run: |
+          echo "$GITHUB_SHA" > src/dissentgate/commit.txt
+          docker build --quiet --tag dissentgate .
+      - name: Known vulnerabilities in the container
+        # v0.77.0, fixed by fingerprint because a version label can be moved to other code.
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock:ro
+          ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+          image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 dissentgate
+      - name: Start it with the limits of the real host
+        run: |
+          token=$(openssl rand -hex 32)
+          echo "::add-mask::$token"
+          echo "DISSENTGATE_API_TOKEN=$token" >> "$GITHUB_ENV"
+          echo "DISSENTGATE_API_URL=http://127.0.0.1:8000" >> "$GITHUB_ENV"
+          DISSENTGATE_API_TOKEN="$token" docker run -d --read-only --memory 512m --cpus 1 -p 127.0.0.1:8000:8000 -e DISSENTGATE_API_TOKEN dissentgate
+          node web/e2e/smoke.mts service http://127.0.0.1:8000 "$GITHUB_SHA"
+      - name: Build the website
+        working-directory: web
+        run: npm ci && SITE_COMMIT="$GITHUB_SHA" npm run build
+      - name: Browser and accessibility tests
+        working-directory: web
+        run: npx playwright install --with-deps chromium firefox webkit && npm run e2e
+      - name: The test that follows every release
+        working-directory: web
+        run: |
+          npm run start -- -p 3100 &
+          node e2e/smoke.mts site http://localhost:3100 "$GITHUB_SHA"

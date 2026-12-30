@@ -8,9 +8,15 @@ const [from, to] = [scalePosition(askFrom), scalePosition(askTo)];
 /** Where a chance falls between approving, asking and blocking. */
 export function ChanceScale({ chance, from: start }: { chance: number; from?: number }) {
   return (
-    <div className={styles.scale} role="img" aria-label={`Chance of fraud: ${chanceText(chance)}. A person is asked from ${percent(askFrom)} to ${percent(askTo)}.`}>
+    <div
+      className={styles.scale}
+      role="img"
+      aria-label={`Chance of fraud: ${chanceText(chance)}. A person is asked from ${percent(askFrom)} to ${percent(askTo)}.`}
+    >
       <div className={styles.zones} style={{ gridTemplateColumns: `${from}% ${to - from}% 1fr` }}>
-        <span /><span /><span />
+        <span />
+        <span />
+        <span />
       </div>
       {start === undefined ? null : <span className={styles.start} style={{ left: `${scalePosition(start)}%` }} />}
       <span className={styles.mark} style={{ left: `${scalePosition(chance)}%` }} />

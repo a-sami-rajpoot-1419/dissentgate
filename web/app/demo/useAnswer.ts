@@ -14,6 +14,7 @@ export function useAnswer(question: Question) {
   const [attempt, setAttempt] = useState(0);
   const [slow, setSlow] = useState(false);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt asks the same question again
   useEffect(() => {
     const before = known.get(key);
     if (before) return setState({ key, judgement: before });
@@ -26,13 +27,25 @@ export function useAnswer(question: Question) {
       setState({ key, ...result });
     };
     judge(story, step, changes, stop.signal).then(
-      (judgement) => { known.set(key, judgement); done({ judgement }); },
-      (error: Error) => { if (!stop.signal.aborted) done({ problem: error.message }); },
+      (judgement) => {
+        known.set(key, judgement);
+        done({ judgement });
+      },
+      (error: Error) => {
+        if (!stop.signal.aborted) done({ problem: error.message });
+      },
     );
-    return () => { clearTimeout(timer); setSlow(false); stop.abort(); };
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+      stop.abort();
+    };
   }, [key, attempt]);
 
-  const retry = useCallback(() => { setState(null); setAttempt((n) => n + 1); }, []);
+  const retry = useCallback(() => {
+    setState(null);
+    setAttempt((n) => n + 1);
+  }, []);
   const current = state?.key === key ? state : null;
   return { judgement: current?.judgement, problem: current?.problem, slow, retry };
 }

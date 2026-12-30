@@ -1,6 +1,28 @@
-.badge { display: inline-flex; align-items: center; gap: 0.25em; font-weight: 600; white-space: nowrap; }
-.badge svg { width: 1.15em; height: 1.15em; flex: none; margin-inline-start: -0.15em; }
-.large { font-family: var(--font-heading), sans-serif; font-size: clamp(1.55rem, 1.15rem + 1.8vw, 2.6rem); line-height: 1.1; letter-spacing: -0.02em; }
-.approve { color: var(--approve); }
-.ask { color: var(--ask); }
-.block { color: var(--block); }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.badge svg {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  margin-inline-start: -0.15em;
+}
+.large {
+  font-family: var(--font-heading), sans-serif;
+  font-size: clamp(1.55rem, 1.15rem + 1.8vw, 2.6rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.approve {
+  color: var(--approve);
+}
+.ask {
+  color: var(--ask);
+}
+.block {
+  color: var(--block);
+}

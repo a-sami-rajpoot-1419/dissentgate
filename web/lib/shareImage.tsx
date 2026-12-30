@@ -6,7 +6,18 @@ export const contentType = "image/png";
 /** The picture shown when somebody shares a link. The colours are those of globals.css. */
 export function shareImage(first: string, second: string) {
   return new ImageResponse(
-    <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: "100%", height: "100%", padding: 80, background: "#0b2327", color: "#e7f0ec" }}>
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        width: "100%",
+        height: "100%",
+        padding: 80,
+        background: "#0b2327",
+        color: "#e7f0ec",
+      }}
+    >
       <div style={{ display: "flex", alignItems: "center", gap: 28, fontSize: 44 }}>
         <svg width="96" height="96" viewBox="0 0 32 32" fill="none">
           <path d="M11 5v22M27 5v22" stroke="#e7f0ec" strokeWidth="2.6" strokeLinecap="round" />

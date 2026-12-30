@@ -21,13 +21,22 @@ export function Demo() {
   const [attempt, setAttempt] = useState(0);
   const [part, setPart] = useState<(typeof parts)[number]["id"]>("shift");
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt loads the list again
   useEffect(() => {
     const stop = new AbortController();
     const timer = setTimeout(() => setSlow(true), SLOW_MS);
     loadStories(stop.signal)
-      .then(setStories, (error: Error) => { if (!stop.signal.aborted) setProblem(error.message); })
-      .finally(() => { clearTimeout(timer); setSlow(false); });
-    return () => { clearTimeout(timer); stop.abort(); };
+      .then(setStories, (error: Error) => {
+        if (!stop.signal.aborted) setProblem(error.message);
+      })
+      .finally(() => {
+        clearTimeout(timer);
+        setSlow(false);
+      });
+    return () => {
+      clearTimeout(timer);
+      stop.abort();
+    };
   }, [attempt]);
 
   return (
@@ -44,18 +53,30 @@ export function Demo() {
         <>
           <div className={styles.parts} role="group" aria-label="Choose a part of the demo">
             {parts.map(({ id, name }) => (
-              <button key={id} type="button" aria-pressed={part === id} onClick={() => setPart(id)}>{name}</button>
+              <button key={id} type="button" aria-pressed={part === id} onClick={() => setPart(id)}>
+                {name}
+              </button>
             ))}
           </div>
           {part === "shift" ? <ShiftDesk stories={stories} onLab={() => setPart("lab")} /> : <Lab stories={stories} />}
         </>
-      ) : stories ? <Notice><p>There are no example cards right now.</p></Notice> : (
-        <Waiting problem={problem} slow={slow} onRetry={() => { setProblem(undefined); setAttempt((n) => n + 1); }} />
+      ) : stories ? (
+        <Notice>
+          <p>There are no example cards right now.</p>
+        </Notice>
+      ) : (
+        <Waiting
+          problem={problem}
+          slow={slow}
+          onRetry={() => {
+            setProblem(undefined);
+            setAttempt((n) => n + 1);
+          }}
+        />
       )}
       <p className={`muted small ${styles.note}`}>
-        The real model answers, live. The cards are simulated and picked by hand to show its good and bad
-        sides, so your score says nothing about how often it is right. For that, see
-        the <a href="/research#exam">final exam</a>.
+        The real model answers, live. The cards are simulated and picked by hand to show its good and bad sides, so your
+        score says nothing about how often it is right. For that, see the <a href="/research#exam">final exam</a>.
       </p>
     </div>
   );

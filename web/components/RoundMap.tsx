@@ -13,8 +13,12 @@ export function RoundMap() {
           <li key={round.id}>
             <Link href={`/research#${round.id}`}>
               <span className={styles.title}>{round.title}</span>
-              <span className={styles.verdict} style={{ color: colour }}>{name}</span>
-              <span className={styles.track} aria-hidden="true"><span style={{ width: `${Math.max(1, (100 * round.minutes) / longest)}%`, background: colour }} /></span>
+              <span className={styles.verdict} style={{ color: colour }}>
+                {name}
+              </span>
+              <span className={styles.track} aria-hidden="true">
+                <span style={{ width: `${Math.max(1, (100 * round.minutes) / longest)}%`, background: colour }} />
+              </span>
               <span className={styles.time}>{hours(round.minutes)}</span>
             </Link>
           </li>

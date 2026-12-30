@@ -33,12 +33,39 @@ export function DocSearch() {
   return (
     <search className={styles.search}>
       <label htmlFor={id}>Search titles and headings</label>
-      <input id={id} type="search" autoComplete="off" value={typed} onFocus={load} onChange={(event) => { setTyped(event.target.value); void load(); }} />
+      <input
+        id={id}
+        type="search"
+        autoComplete="off"
+        value={typed}
+        onFocus={load}
+        onChange={(event) => {
+          setTyped(event.target.value);
+          void load();
+        }}
+      />
       <p role="status" className={asked && (failed || (entries && found.length === 0)) ? "muted small" : "hidden-text"}>
-        {!asked ? "" : failed ? "The search list didn't load. Type again to retry." : !entries ? "Loading" : found.length === 0 ? "No heading has these words." : `${found.length} found`}
+        {!asked
+          ? ""
+          : failed
+            ? "The search list didn't load. Type again to retry."
+            : !entries
+              ? "Loading"
+              : found.length === 0
+                ? "No heading has these words."
+                : `${found.length} found`}
       </p>
       {asked && found.length > 0 ? (
-        <ul>{found.map((entry) => <li key={entry.href}><Link href={entry.href} onClick={() => setTyped("")}>{entry.words}<span>{entry.page}</span></Link></li>)}</ul>
+        <ul>
+          {found.map((entry) => (
+            <li key={entry.href}>
+              <Link href={entry.href} onClick={() => setTyped("")}>
+                {entry.words}
+                <span>{entry.page}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       ) : null}
     </search>
   );

@@ -9,7 +9,9 @@ export function Stat({ value, label, source, href }: Props) {
       <dt>{label}</dt>
       <dd>
         <span className={styles.value}>{value}</span>
-        <a href={href} className="small">{source}</a>
+        <a href={href} className="small">
+          {source}
+        </a>
       </dd>
     </div>
   );

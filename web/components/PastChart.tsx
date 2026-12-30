@@ -11,9 +11,18 @@ export function PastChart({ bars }: { bars: Bar[] }) {
   const now = bars.at(-1);
   return (
     <figure className={styles.figure}>
-      <div className={styles.chart} role="img" aria-label={`The last ${bars.length} payments on this card. The newest is ${money(now?.amount ?? 0)}.`}>
+      <div
+        className={styles.chart}
+        role="img"
+        aria-label={`The last ${bars.length} payments on this card. The newest is ${money(now?.amount ?? 0)}.`}
+      >
         {bars.map((bar, i) => (
-          <span key={i} className={styles[bar.look]} data-fraud={bar.fraud || undefined} style={{ height: `${Math.max(5, (100 * size(bar.amount)) / top)}%` }} />
+          <span
+            key={i}
+            className={styles[bar.look]}
+            data-fraud={bar.fraud || undefined}
+            style={{ height: `${Math.max(5, (100 * size(bar.amount)) / top)}%` }}
+          />
         ))}
       </div>
       <figcaption>

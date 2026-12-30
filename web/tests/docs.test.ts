@@ -4,7 +4,10 @@ import { test } from "node:test";
 import { anchor, pages, read, target } from "../lib/docs.ts";
 import { search } from "../lib/search.ts";
 
-const files = (folder: string) => readdirSync(new URL(`../../docs/${folder}`, import.meta.url)).filter((name) => name.endsWith(".md")).map((name) => `docs/${folder}${name}`);
+const files = (folder: string) =>
+  readdirSync(new URL(`../../docs/${folder}`, import.meta.url))
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => `docs/${folder}${name}`);
 
 test("every document is on the site, once", () => {
   const all = ["", "data/", "results/"].flatMap(files).sort();
@@ -33,7 +36,10 @@ test("search wants every word and puts headings first", () => {
     { page: "Model card", words: "The final exam", href: "/b" },
     { page: "API", words: "Errors", href: "/c" },
   ];
-  assert.deepEqual(search(entries, " final  EXAM ").map((entry) => entry.href), ["/b", "/a"]);
+  assert.deepEqual(
+    search(entries, " final  EXAM ").map((entry) => entry.href),
+    ["/b", "/a"],
+  );
   assert.deepEqual(search(entries, "final errors"), []);
   assert.deepEqual(search(entries, "  "), []);
 });

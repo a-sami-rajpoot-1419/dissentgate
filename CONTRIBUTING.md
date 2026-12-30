@@ -31,7 +31,7 @@ uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pyt
 ```
 
 ```bash
-cd web && npm run typecheck && npm test && npm run build
+cd web && npm run lint && npm run typecheck && npm test && npm run build
 ```
 
 - One topic per pull request, on its own `feat/` or `fix/` branch.

@@ -1,6 +1,6 @@
 # Engineering and security rules
 
-These apply to every change. "Check" says how each rule is enforced. A rule whose check does not exist yet is **not** enforced yet. The limit per visitor and the release checks come before launch, see [Deployment](DEPLOYMENT.md).
+These apply to every change. "Check" says how each rule is enforced. A rule whose check does not exist yet is **not** enforced yet. The limit per visitor is switched on at launch, see [Deployment](DEPLOYMENT.md).
 
 ## Secrets and data
 

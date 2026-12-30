@@ -1,44 +1,178 @@
-.scene { width: 100%; height: auto; overflow: visible; }
-.lanes path { stroke: var(--line); stroke-width: 2; }
-.memory path { stroke: var(--control); stroke-width: 2; stroke-dasharray: 2 8; stroke-linecap: round; animation: remember 1.6s linear infinite; }
-.memory circle { fill: var(--control); }
-.posts { stroke: var(--text); stroke-width: 7; stroke-linecap: round; }
-.bar { stroke: var(--accent); stroke-width: 7; stroke-linecap: round; transform-origin: 300px 160px; animation: gate 12s ease-in-out infinite; }
-.words text { font: 600 17px var(--font-text), sans-serif; fill: var(--soft); }
-.words .approve { fill: var(--approve); }
-.words .ask { fill: var(--ask); }
-.words .block { fill: var(--block); }
+.scene {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.lanes path {
+  stroke: var(--line);
+  stroke-width: 2;
+}
+.memory path {
+  stroke: var(--control);
+  stroke-width: 2;
+  stroke-dasharray: 2 8;
+  stroke-linecap: round;
+  animation: remember 1.6s linear infinite;
+}
+.memory circle {
+  fill: var(--control);
+}
+.posts {
+  stroke: var(--text);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.bar {
+  stroke: var(--accent);
+  stroke-width: 7;
+  stroke-linecap: round;
+  transform-origin: 300px 160px;
+  animation: gate 12s ease-in-out infinite;
+}
+.words text {
+  font:
+    600 17px var(--font-text),
+    sans-serif;
+  fill: var(--soft);
+}
+.words .approve {
+  fill: var(--approve);
+}
+.words .ask {
+  fill: var(--ask);
+}
+.words .block {
+  fill: var(--block);
+}
 
-@media (max-width: 52rem) { .words text { font-size: 24px; } }
+@media (max-width: 52rem) {
+  .words text {
+    font-size: 24px;
+  }
+}
 
 /* Without motion the three payments rest where each decision leaves them. */
-.payment { offset-rotate: 0deg; offset-distance: 82%; }
-.passes { offset-path: path("M0 190H600"); fill: var(--approve); animation: passes 12s ease-in-out infinite; }
-.asked { offset-path: path("M0 190H300c60 0 60-110 120-110h180"); fill: var(--ask); animation: asked 12s ease-in-out infinite; }
-.stopped { offset-path: path("M0 190H282"); offset-distance: 97%; fill: var(--block); animation: stopped 12s ease-in-out infinite; }
+.payment {
+  offset-rotate: 0deg;
+  offset-distance: 82%;
+}
+.passes {
+  offset-path: path("M0 190H600");
+  fill: var(--approve);
+  animation: passes 12s ease-in-out infinite;
+}
+.asked {
+  offset-path: path("M0 190H300c60 0 60-110 120-110h180");
+  fill: var(--ask);
+  animation: asked 12s ease-in-out infinite;
+}
+.stopped {
+  offset-path: path("M0 190H282");
+  offset-distance: 97%;
+  fill: var(--block);
+  animation: stopped 12s ease-in-out infinite;
+}
 
-@keyframes remember { to { stroke-dashoffset: -20; } }
-@keyframes gate { 0%, 10%, 28%, 42%, 60%, 100% { transform: rotate(0); } 14%, 24%, 46%, 56% { transform: rotate(-52deg); } }
+@keyframes remember {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+@keyframes gate {
+  0%,
+  10%,
+  28%,
+  42%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  14%,
+  24%,
+  46%,
+  56% {
+    transform: rotate(-52deg);
+  }
+}
 @keyframes passes {
-  0% { offset-distance: 0; opacity: 0; fill: var(--text); }
-  2% { opacity: 1; }
-  10%, 13% { offset-distance: 45%; fill: var(--text); }
-  15% { fill: var(--approve); }
-  26% { offset-distance: 98%; opacity: 1; }
-  28%, 100% { offset-distance: 100%; opacity: 0; }
+  0% {
+    offset-distance: 0;
+    opacity: 0;
+    fill: var(--text);
+  }
+  2% {
+    opacity: 1;
+  }
+  10%,
+  13% {
+    offset-distance: 45%;
+    fill: var(--text);
+  }
+  15% {
+    fill: var(--approve);
+  }
+  26% {
+    offset-distance: 98%;
+    opacity: 1;
+  }
+  28%,
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
 }
 @keyframes asked {
-  0%, 32% { offset-distance: 0; opacity: 0; fill: var(--text); }
-  34% { opacity: 1; }
-  42%, 45% { offset-distance: 43%; fill: var(--text); }
-  47% { fill: var(--ask); }
-  58% { offset-distance: 98%; opacity: 1; }
-  60%, 100% { offset-distance: 100%; opacity: 0; }
+  0%,
+  32% {
+    offset-distance: 0;
+    opacity: 0;
+    fill: var(--text);
+  }
+  34% {
+    opacity: 1;
+  }
+  42%,
+  45% {
+    offset-distance: 43%;
+    fill: var(--text);
+  }
+  47% {
+    fill: var(--ask);
+  }
+  58% {
+    offset-distance: 98%;
+    opacity: 1;
+  }
+  60%,
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
 }
 @keyframes stopped {
-  0%, 64% { offset-distance: 0; opacity: 0; fill: var(--text); }
-  66% { opacity: 1; }
-  75%, 78% { offset-distance: 97%; fill: var(--text); }
-  80%, 94% { offset-distance: 97%; fill: var(--block); opacity: 1; }
-  98%, 100% { offset-distance: 97%; opacity: 0; }
+  0%,
+  64% {
+    offset-distance: 0;
+    opacity: 0;
+    fill: var(--text);
+  }
+  66% {
+    opacity: 1;
+  }
+  75%,
+  78% {
+    offset-distance: 97%;
+    fill: var(--text);
+  }
+  80%,
+  94% {
+    offset-distance: 97%;
+    fill: var(--block);
+    opacity: 1;
+  }
+  98%,
+  100% {
+    offset-distance: 97%;
+    opacity: 0;
+  }
 }

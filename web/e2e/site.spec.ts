@@ -3,11 +3,31 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
 const call = (page: Page, name: "Approve" | "Block") => page.getByRole("button", { name, exact: true }).click();
-const row = (page: Page, name: string) => page.getByRole("row").filter({ has: page.getByRole("rowheader", { name, exact: true }) });
+const row = (page: Page, name: string) =>
+  page.getByRole("row").filter({ has: page.getByRole("rowheader", { name, exact: true }) });
 
 const paths = [
-  ...["/", "/findings", "/benchmarks", "/research", "/about", "/docs", "/docs/report", "/docs/api", "/docs/architecture"],
-  ...["/docs/deployment", "/docs/decisions", "/docs/results/stage-2", "/terms", "/privacy", "/cookies", "/data-credits", "/nothing-here"],
+  ...[
+    "/",
+    "/findings",
+    "/benchmarks",
+    "/research",
+    "/about",
+    "/docs",
+    "/docs/report",
+    "/docs/api",
+    "/docs/architecture",
+  ],
+  ...[
+    "/docs/deployment",
+    "/docs/decisions",
+    "/docs/results/stage-2",
+    "/terms",
+    "/privacy",
+    "/cookies",
+    "/data-credits",
+    "/nothing-here",
+  ],
 ];
 
 for (const width of [360, 768, 1440]) {
@@ -19,7 +39,10 @@ for (const width of [360, 768, 1440]) {
       const wider = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(wider, where).toBeLessThanOrEqual(0);
       const { violations } = await new AxeBuilder({ page }).analyze();
-      expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`), where).toEqual([]);
+      expect(
+        violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`),
+        where,
+      ).toEqual([]);
     };
     for (const path of paths) {
       await page.goto(path);
@@ -80,7 +103,8 @@ test("a visitor can beat the gate, and the cards do not all end the same", async
       more = await next.isVisible();
       await (more ? next : page.getByRole("button", { name: "See how the shift went" })).click();
     }
-    if (card === "Charlotte regular") await expect(page.getByRole("heading", { name: "You beat the gate" })).toBeVisible();
+    if (card === "Charlotte regular")
+      await expect(page.getByRole("heading", { name: "You beat the gate" })).toBeVisible();
   }
   expect([...decisions].sort()).toEqual(["Approve", "Block"]);
 });
@@ -168,23 +192,45 @@ test("a search list that does not load is explained, and typing tries again", as
   await expect(page.getByText("The search list didn't load")).toBeVisible();
   offline = false;
   await box.fill("final exam");
-  await expect(page.getByRole("search").getByRole("link", { name: /The final exam/ }).first()).toBeVisible();
+  await expect(
+    page
+      .getByRole("search")
+      .getByRole("link", { name: /The final exam/ })
+      .first(),
+  ).toBeVisible();
 });
 
 test("our drawings hold the same words as the diagrams on GitHub", async ({ page }) => {
   const words = (text: string) => text.replace(/<br\/?>|\s/g, "");
   let checked = 0;
-  for (const [path, file] of [["/docs/report", "REPORT.md"], ["/docs/architecture", "ARCHITECTURE.md"], ["/docs/scope", "SCOPE.md"]] as const) {
+  for (const [path, file] of [
+    ["/docs/report", "REPORT.md"],
+    ["/docs/architecture", "ARCHITECTURE.md"],
+    ["/docs/scope", "SCOPE.md"],
+  ] as const) {
     await page.goto(path);
     const drawings = await page.locator("figure svg").evaluateAll((all) => all.map((svg) => svg.textContent ?? ""));
-    const codes = [...readFileSync(`../docs/${file}`, "utf8").matchAll(/```mermaid\n([\s\S]*?)```/g)].map((found) => found[1] ?? "");
+    const codes = [...readFileSync(`../docs/${file}`, "utf8").matchAll(/```mermaid\n([\s\S]*?)```/g)].map(
+      (found) => found[1] ?? "",
+    );
     expect(drawings).toHaveLength(codes.length);
-    const tight = await page.locator("figure svg g").evaluateAll((all) =>
-      (all as SVGGElement[]).filter((g) => (g.querySelector("rect")?.width.baseVal.value ?? 0) < (g.querySelector("text")?.getBBox().width ?? 0) + 8).map((g) => g.textContent));
+    const tight = await page
+      .locator("figure svg g")
+      .evaluateAll((all) =>
+        (all as SVGGElement[])
+          .filter(
+            (g) =>
+              (g.querySelector("rect")?.width.baseVal.value ?? 0) < (g.querySelector("text")?.getBBox().width ?? 0) + 8,
+          )
+          .map((g) => g.textContent),
+      );
     expect(tight, "words that touch the edge of their box").toEqual([]);
     codes.forEach((code, i) => {
       const drawing = words(drawings[i] ?? "");
-      const lines = code.split("\n").filter((line) => !line.includes("acc")).join("\n");
+      const lines = code
+        .split("\n")
+        .filter((line) => !line.includes("acc"))
+        .join("\n");
       const labels = [
         ...[...lines.matchAll(/\w[[({]+"?([^"\])}\n]+)"?[\])}]+/g)].map((found) => found[1]),
         ...[...lines.matchAll(/\|"?([^"|]+)"?\|/g)].map((found) => found[1]),
@@ -208,8 +254,19 @@ test("the about page names the author and every account", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "About" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Abdul Sami Bin Anwar");
-  const links = await page.getByRole("main").getByRole("listitem").getByRole("link").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
-  for (const start of ["https://abdulsamibinanwar.vercel.app", "mailto:abdulsamibinanwar2205@gmail.com", "https://github.com/a-sami-rajpoot-1419", "https://www.linkedin.com/in/abdul-sami-x1419", "https://x.com/AbdulSamiRajpo3", "https://www.credly.com/users/abdul-sami-bin-anwar"])
+  const links = await page
+    .getByRole("main")
+    .getByRole("listitem")
+    .getByRole("link")
+    .evaluateAll((all) => all.map((a) => a.getAttribute("href")));
+  for (const start of [
+    "https://abdulsamibinanwar.vercel.app",
+    "mailto:abdulsamibinanwar2205@gmail.com",
+    "https://github.com/a-sami-rajpoot-1419",
+    "https://www.linkedin.com/in/abdul-sami-x1419",
+    "https://x.com/AbdulSamiRajpo3",
+    "https://www.credly.com/users/abdul-sami-bin-anwar",
+  ])
     expect(links).toContain(start);
 });
 
@@ -217,7 +274,8 @@ test("slow, busy and offline services are explained, and trying again works", as
   let calls = 0;
   await page.route("**/api/judge", async (route) => {
     calls += 1;
-    if (calls === 1) return route.fulfill({ status: 503, json: { message: "The model is busy. Try again in a few seconds." } });
+    if (calls === 1)
+      return route.fulfill({ status: 503, json: { message: "The model is busy. Try again in a few seconds." } });
     if (calls === 2) return route.fulfill({ status: 429, body: "" });
     if (calls === 3) return route.abort();
     await new Promise((done) => setTimeout(done, 3_500));

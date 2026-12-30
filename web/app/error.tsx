@@ -7,7 +7,9 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
     <div className="page prose">
       <h1>Something went wrong</h1>
       <p>This page didn&rsquo;t load.{error.digest ? ` Reference: ${error.digest}` : ""}</p>
-      <p><Button onClick={reset}>Try again</Button></p>
+      <p>
+        <Button onClick={reset}>Try again</Button>
+      </p>
     </div>
   );
 }

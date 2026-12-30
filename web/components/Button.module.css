@@ -10,10 +10,27 @@
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s, border-color 0.15s;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
 }
-.solid { background: var(--accent); color: var(--ground); }
-.solid:hover { background: #f5f0a0; }
-.line { background: transparent; color: var(--text); border-color: var(--control); }
-.line:hover { background: var(--raised); border-color: var(--text); }
-.button:disabled { opacity: 0.55; cursor: default; }
+.solid {
+  background: var(--accent);
+  color: var(--ground);
+}
+.solid:hover {
+  background: #f5f0a0;
+}
+.line {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--control);
+}
+.line:hover {
+  background: var(--raised);
+  border-color: var(--text);
+}
+.button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

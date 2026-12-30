@@ -26,7 +26,10 @@ test("every text colour is readable on every background", () => {
 
 test("the chance scale keeps order and stays inside its box", () => {
   const places = [0, 0.0001, 0.03, 0.5, 0.69, 0.9999, 1].map(scalePosition);
-  assert.deepEqual(places, [...places].sort((a, b) => a - b));
+  assert.deepEqual(
+    places,
+    [...places].sort((a, b) => a - b),
+  );
   assert.ok(places.every((x) => x >= 1 && x <= 99));
   assert.equal(scalePosition(0.5), 50);
 });

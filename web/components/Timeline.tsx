@@ -13,6 +13,7 @@ type Props = {
 /** The card's payments in order. Pick one to work with. */
 export function Timeline({ steps, current, earlier, onPick }: Props) {
   const box = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new step or card moves the strip
   useEffect(() => {
     const stop = box.current?.querySelector<HTMLElement>("[aria-current]")?.parentElement;
     if (!box.current || !stop) return;
@@ -23,7 +24,9 @@ export function Timeline({ steps, current, earlier, onPick }: Props) {
   return (
     <div className={styles.scroll} ref={box}>
       <ol className={styles.line} aria-label="Payments on this card">
-        <li className={styles.past}><span>{earlier.toLocaleString("en-US")} earlier payments</span></li>
+        <li className={styles.past}>
+          <span>{earlier.toLocaleString("en-US")} earlier payments</span>
+        </li>
         {steps.map((step, i) => {
           const before = steps[i - 1];
           return (
@@ -35,7 +38,9 @@ export function Timeline({ steps, current, earlier, onPick }: Props) {
                 onClick={() => onPick(i)}
               >
                 <span className={styles.dot} />
-                <span className="hidden-text">Payment {i + 1}: {step.shop_type}, </span>
+                <span className="hidden-text">
+                  Payment {i + 1}: {step.shop_type},{" "}
+                </span>
                 <span>{money(step.amount)}</span>
                 <span className={styles.gap}>{before ? timeSince(before.time, step.time) : "Start"}</span>
               </button>

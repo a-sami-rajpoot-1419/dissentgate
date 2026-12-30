@@ -1,0 +1,8 @@
+{
+  "name": "release-tools",
+  "private": true,
+  "description": "Vercel's prebuilt program for releases, locked by fingerprint. Scanners cannot see the older parts inside it: docs/DECISIONS.md says why that is accepted.",
+  "dependencies": {
+    "@vercel/vc-native-linux-x64": "69.11.1"
+  }
+}

@@ -33,6 +33,7 @@ from dissentgate.stories import WAYS, Changes, StoryBook, UnknownStory, Verdict
 
 MAX_BODY_BYTES = 64 * 1024
 MIN_TOKEN = 32
+COMMIT_FILE = Path(__file__).with_name("commit.txt")  # written by the release
 AT_ONCE = 4  # judgements running side by side in one server; the rest wait briefly
 PATIENCE = 2.0  # seconds to wait for a free place before saying the service is busy
 SHOWN_BEFORE = 30
@@ -260,6 +261,7 @@ def create_app(book: StoryBook | None = None, token: str | None = None) -> FastA
         folder = Path(required_setting("DISSENTGATE_FILES_DIR"))
         model = CardModel.load(folder, card_model.RELEASED)
         book = StoryBook.load(folder, model, stories.RELEASED)
+    commit = COMMIT_FILE.read_text().strip() if COMMIT_FILE.is_file() else "not a release"
     cards, secret, places = book, token.encode(), BoundedSemaphore(AT_ONCE)
     listing = {
         "source": cards.about["source"],
@@ -305,7 +307,7 @@ def create_app(book: StoryBook | None = None, token: str | None = None) -> FastA
 
     @app.get("/health")
     def health() -> dict[str, str]:
-        return {"status": "ok", "model": card_model.RELEASED[:12]}
+        return {"status": "ok", "model": card_model.RELEASED[:12], "commit": commit}
 
     v1 = APIRouter(prefix="/v1", dependencies=[Depends(allowed)])
 

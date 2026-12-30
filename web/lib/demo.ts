@@ -79,8 +79,7 @@ export function cost(decision: Decision, person: Call, fraud: boolean): number {
   return mistake + (decision === "ask" ? prices.question : 0);
 }
 
-export const money = (amount: number) =>
-  amount.toLocaleString("en-US", { style: "currency", currency: "USD" });
+export const money = (amount: number) => amount.toLocaleString("en-US", { style: "currency", currency: "USD" });
 
 export class DemoError extends Error {}
 

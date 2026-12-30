@@ -32,7 +32,9 @@ export function ShiftDesk({ stories, onLab }: { stories: Stories; onLab: () => v
     <>
       <div className={styles.cards} role="group" aria-label="Choose a card">
         {ready.map((shift) => (
-          <button key={shift.id} type="button" aria-pressed={shift === picked} onClick={() => setPicked(shift)}>{shift.name}</button>
+          <button key={shift.id} type="button" aria-pressed={shift === picked} onClick={() => setPicked(shift)}>
+            {shift.name}
+          </button>
         ))}
       </div>
       <Desk key={picked.id} shift={picked} story={story} onNext={next && (() => setPicked(next))} onLab={onLab} />
@@ -51,20 +53,31 @@ function Desk({ shift, story, onNext, onLab }: DeskProps) {
   const { judgement, problem, slow, retry } = useAnswer({ story: story.id, step: shift.first + at, changes: {} });
   const over = rounds.length === count;
   const result = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { if (call || over) result.current?.focus(); }, [call, over]);
+  useEffect(() => {
+    if (call || over) result.current?.focus();
+  }, [call, over]);
   if (!step) return null;
 
   const bars: Bar[] = [
     ...story.before.slice(-24).map((amount): Bar => ({ amount, look: "past" })),
     ...story.steps.slice(0, shift.first).map(({ amount }): Bar => ({ amount, look: "past" })),
-    ...rounds.map((round, i): Bar => ({ amount: story.steps[shift.first + i]?.amount ?? 0, look: round.gate, fraud: round.fraud })),
+    ...rounds.map(
+      (round, i): Bar => ({ amount: story.steps[shift.first + i]?.amount ?? 0, look: round.gate, fraud: round.fraud }),
+    ),
     ...(over ? [] : [{ amount: step.amount, look: "now" } as Bar]),
   ];
-  const round: Round | null = call && judgement?.truth
-    ? { call, gate: judgement.decision, alone: judgement.without_memory.decision, fraud: judgement.truth.fraud }
-    : null;
-  const next = () => { if (round) setRounds([...rounds, round]); setCall(null); };
-  const again = () => { setRounds([]); setCall(null); };
+  const round: Round | null =
+    call && judgement?.truth
+      ? { call, gate: judgement.decision, alone: judgement.without_memory.decision, fraud: judgement.truth.fraud }
+      : null;
+  const next = () => {
+    if (round) setRounds([...rounds, round]);
+    setCall(null);
+  };
+  const again = () => {
+    setRounds([]);
+    setCall(null);
+  };
 
   return (
     <section className={styles.desk} aria-label={shift.name}>
@@ -73,20 +86,27 @@ function Desk({ shift, story, onNext, onLab }: DeskProps) {
         {over ? null : <PaymentFacts step={step} />}
         <PastChart bars={bars} />
         {judgement && !over ? (
-          <div><h2>What the card did before</h2><CluesList clues={judgement.clues} hideOpinion={!call} /></div>
+          <div>
+            <h2>What the card did before</h2>
+            <CluesList clues={judgement.clues} hideOpinion={!call} />
+          </div>
         ) : null}
       </div>
       <div className={styles.right}>
         {over ? (
           <Summary story={story} rounds={rounds} heading={result} onNext={onNext} onAgain={again} onLab={onLab} />
-        ) : !judgement ? <Waiting problem={problem} slow={slow} onRetry={retry} /> : !round || !call ? (
+        ) : !judgement ? (
+          <Waiting problem={problem} slow={slow} onRetry={retry} />
+        ) : !round || !call ? (
           <div className={styles.ask}>
             <Gate />
             <h2>Your call</h2>
             <p className="muted">Missing a fraud costs 100 points. Blocking an honest customer costs 10.</p>
             <div className={styles.actions}>
               <Button onClick={() => setCall("approve")}>Approve</Button>
-              <Button look="line" onClick={() => setCall("block")}>Block</Button>
+              <Button look="line" onClick={() => setCall("block")}>
+                Block
+              </Button>
             </div>
           </div>
         ) : (
@@ -120,7 +140,9 @@ function Reveal({ round, judgement, heading, last, onNext }: RevealProps) {
         <div>
           <p className="muted">The gate says</p>
           <DecisionBadge decision={round.gate} large />
-          <p>Chance of fraud: <strong>{chanceText(chance)}</strong></p>
+          <p>
+            Chance of fraud: <strong>{chanceText(chance)}</strong>
+          </p>
         </div>
       </div>
       <ChanceScale chance={chance} />
@@ -129,13 +151,27 @@ function Reveal({ round, judgement, heading, last, onNext }: RevealProps) {
         head={["Who", "Decision", "Cost"]}
         rows={[
           ["You", <DecisionBadge key="you" decision={round.call} />, points(mine)],
-          ["The gate", <DecisionBadge key="gate" decision={round.gate} />, points(cost(round.gate, round.call, round.fraud))],
-          ["The gate without the card's past", <DecisionBadge key="alone" decision={round.alone} />, points(cost(round.alone, round.call, round.fraud))],
+          [
+            "The gate",
+            <DecisionBadge key="gate" decision={round.gate} />,
+            points(cost(round.gate, round.call, round.fraud)),
+          ],
+          [
+            "The gate without the card's past",
+            <DecisionBadge key="alone" decision={round.alone} />,
+            points(cost(round.alone, round.call, round.fraud)),
+          ],
         ]}
       />
-      <p className="muted small">Judged alone, without the card&rsquo;s past, this payment looked {chanceText(without_memory.chance)} like fraud.</p>
-      {round.gate === "ask" ? <p className="muted small">The gate asked a person, so your call counted for it, plus 2 points for asking.</p> : null}
-      <div><Button onClick={onNext}>{last ? "See how the shift went" : "Next payment"}</Button></div>
+      <p className="muted small">
+        Judged alone, without the card&rsquo;s past, this payment looked {chanceText(without_memory.chance)} like fraud.
+      </p>
+      {round.gate === "ask" ? (
+        <p className="muted small">The gate asked a person, so your call counted for it, plus 2 points for asking.</p>
+      ) : null}
+      <div>
+        <Button onClick={onNext}>{last ? "See how the shift went" : "Next payment"}</Button>
+      </div>
     </div>
   );
 }
@@ -144,7 +180,16 @@ function Score({ rounds }: { rounds: Round[] }) {
   const { you, gate, alone } = totals(rounds);
   return (
     <p className={styles.score}>
-      <span>Cost so far</span> <span>You <strong>{you}</strong></span> <span>Gate <strong>{gate}</strong></span> <span>Without the past <strong>{alone}</strong></span>
+      <span>Cost so far</span>{" "}
+      <span>
+        You <strong>{you}</strong>
+      </span>{" "}
+      <span>
+        Gate <strong>{gate}</strong>
+      </span>{" "}
+      <span>
+        Without the past <strong>{alone}</strong>
+      </span>
     </p>
   );
 }
@@ -164,16 +209,31 @@ function Summary({ story, rounds, heading, onNext, onAgain, onLab }: SummaryProp
   const verdict = you < gate ? "You beat the gate" : you === gate ? "You and the gate are level" : "The gate beat you";
   return (
     <div className={styles.reveal}>
-      <h2 ref={heading} tabIndex={-1}>{verdict}</h2>
-      <p>This card was &ldquo;{story.title.toLowerCase()}&rdquo;, with {frauds} {frauds === 1 ? "fraud" : "frauds"} in {rounds.length} payments. {story.summary}</p>
+      <h2 ref={heading} tabIndex={-1}>
+        {verdict}
+      </h2>
+      <p>
+        This card was &ldquo;{story.title.toLowerCase()}&rdquo;, with {frauds} {frauds === 1 ? "fraud" : "frauds"} in{" "}
+        {rounds.length} payments. {story.summary}
+      </p>
       <DataTable
         caption="Total cost, lower is better"
         head={["Who", "Cost"]}
-        rows={[["You", points(you)], ["The gate", points(gate)], ["The gate without the card's past", points(alone)]]}
+        rows={[
+          ["You", points(you)],
+          ["The gate", points(gate)],
+          ["The gate without the card's past", points(alone)],
+        ]}
       />
       <div className={styles.actions}>
-        {onNext ? <Button onClick={onNext}>Next card</Button> : <Button onClick={onLab}>Change a payment yourself</Button>}
-        <Button look="line" onClick={onAgain}>Play this card again</Button>
+        {onNext ? (
+          <Button onClick={onNext}>Next card</Button>
+        ) : (
+          <Button onClick={onLab}>Change a payment yourself</Button>
+        )}
+        <Button look="line" onClick={onAgain}>
+          Play this card again
+        </Button>
       </div>
     </div>
   );

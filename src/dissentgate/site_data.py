@@ -7,14 +7,17 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, cast
 
-from dissentgate import benchmarks, research_story
+from dissentgate import api, benchmarks, research_story
 from dissentgate.final_exam import LATE_ANSWERS, NETWORK, NO_ANSWERS, TREES
 from dissentgate.history import PAGE
 from dissentgate.policy import Costs
+from dissentgate.stories import StoryBook
 
 SITE_FILE = Path("web/data/results.json")
+API_FILE = Path("web/data/openapi.json")
 COPIED = {
     "kaggle": {
         "withMemory": {"score": 0.8951, "place": 4549},
@@ -75,6 +78,12 @@ def collect(entries: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def api_description() -> dict[str, Any]:
+    """The service's description of itself. It needs no model, so an empty book will do."""
+    empty = SimpleNamespace(about={"source": "", "stories": [], "shop_types": [], "places": []})
+    return api.create_app(cast(StoryBook, empty), token="-" * api.MIN_TOKEN).openapi()
+
+
 def files(entries: list[dict[str, Any]]) -> dict[Path, str]:
     """Everything the website and the generated documents take from the record."""
     site = collect(entries)
@@ -82,6 +91,7 @@ def files(entries: list[dict[str, Any]]) -> dict[Path, str]:
     numbers = benchmarks.collect(site)
     return {
         SITE_FILE: json.dumps(site, indent=2) + "\n",
+        API_FILE: json.dumps(api_description(), indent=2) + "\n",
         research_story.SITE_FILE: json.dumps(story, indent=2) + "\n",
         research_story.METHODS_PAGE: research_story.methods_page(story),
         benchmarks.SITE_FILE: json.dumps(numbers, indent=2) + "\n",
