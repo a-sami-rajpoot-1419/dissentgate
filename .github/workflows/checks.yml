@@ -56,7 +56,7 @@ jobs:
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
   product:
-    # The container and the website together, as visitors get them.
+    # The model service and the website together, as visitors get them.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -74,14 +74,30 @@ jobs:
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock:ro
           ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
           image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 dissentgate
-      - name: Start it with the limits of the real host
+      - name: Start the container
         run: |
           token=$(openssl rand -hex 32)
           echo "::add-mask::$token"
           echo "DISSENTGATE_API_TOKEN=$token" >> "$GITHUB_ENV"
-          echo "DISSENTGATE_API_URL=http://127.0.0.1:8000" >> "$GITHUB_ENV"
+          echo "DISSENTGATE_API_URL=http://127.0.0.1:8001" >> "$GITHUB_ENV"
           DISSENTGATE_API_TOKEN="$token" docker run -d --read-only --memory 512m --cpus 1 -p 127.0.0.1:8000:8000 -e DISSENTGATE_API_TOKEN dissentgate
           node web/e2e/smoke.mts service http://127.0.0.1:8000 "$GITHUB_SHA"
+      - name: Build the service the way the release does, without an account
+        run: |
+          pipx install uv==0.14.0
+          npm ci --ignore-scripts --prefix .github/release
+          service/stage.sh "$GITHUB_SHA" "$RUNNER_TEMP/service"
+          mkdir "$RUNNER_TEMP/service/.vercel"
+          echo '{"projectId":"none","orgId":"none","settings":{"framework":"fastapi"}}' > "$RUNNER_TEMP/service/.vercel/project.json"
+          (cd "$RUNNER_TEMP/service" && "$GITHUB_WORKSPACE/.github/release/node_modules/@vercel/vc-native-linux-x64/bin/vercel" build --prod --yes)
+          python3 service/unpack.py "$RUNNER_TEMP/service" "$RUNNER_TEMP/unpacked"
+      - name: It gives the same answers as the container
+        run: |
+          image=$(sed -nE 's/^FROM (python:[^ ]+)$/\1/p' Dockerfile)
+          docker run -d --read-only --user 10001 -p 127.0.0.1:8001:8000 -v "$RUNNER_TEMP/unpacked:/var/task:ro" -w /var/task \
+            -e PYTHONPATH=_vendor -e DISSENTGATE_API_TOKEN "$image" python -m uvicorn app:app --host 0.0.0.0
+          node web/e2e/smoke.mts service http://127.0.0.1:8001 "$GITHUB_SHA"
+          python3 service/same_answers.py http://127.0.0.1:8000 http://127.0.0.1:8001
       - name: Build the website
         working-directory: web
         run: npm ci && SITE_COMMIT="$GITHUB_SHA" npm run build

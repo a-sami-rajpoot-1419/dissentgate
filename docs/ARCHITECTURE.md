@@ -59,6 +59,7 @@ The model itself is described in the [report](REPORT.md#43-the-final-model) and 
 | Voting experiments | `src/dissentgate/consensus.py`, `stage3.py`, `last_round.py`, `witnesses.py` |
 | Numbers for the site and documents | `src/dissentgate/site_data.py`, `research_story.py`, `benchmarks.py` |
 | Website | `web/` |
+| How the service is packed for its host | `service/` |
 
 ## Choices worth explaining
 
