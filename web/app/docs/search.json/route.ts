@@ -8,7 +8,10 @@ export function GET() {
     pages.flatMap((page) => {
       const { title, headings } = read(page);
       const href = `/docs/${page.slug}`;
-      return [{ page: page.name, words: title, href }, ...headings.map(({ words, id }) => ({ page: page.name, words, href: `${href}#${id}` }))];
+      return [
+        { page: page.name, words: title, href },
+        ...headings.map(({ words, id }) => ({ page: page.name, words, href: `${href}#${id}` })),
+      ];
     }),
   );
 }

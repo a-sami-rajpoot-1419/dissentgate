@@ -9,9 +9,15 @@ export default function NotFound() {
       <h1>We couldn&rsquo;t find that page</h1>
       <p>The address may be wrong, or the page may have moved. You could try one of these:</p>
       <ul>
-        <li><Link href="/">Start page</Link></li>
-        <li><Link href="/demo">The demo</Link></li>
-        <li><Link href="/docs">All documents, with a search box</Link></li>
+        <li>
+          <Link href="/">Start page</Link>
+        </li>
+        <li>
+          <Link href="/demo">The demo</Link>
+        </li>
+        <li>
+          <Link href="/docs">All documents, with a search box</Link>
+        </li>
       </ul>
     </div>
   );

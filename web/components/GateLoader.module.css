@@ -1,5 +1,40 @@
-.loader { display: flex; align-items: center; gap: 0.75rem; color: var(--soft); }
-.bar { transform-origin: 16px 14px; animation: lift 1.6s ease-in-out infinite; }
-.payment { animation: pass 1.6s ease-in-out infinite; }
-@keyframes lift { 0%, 25%, 100% { transform: rotate(0); } 45%, 80% { transform: rotate(-48deg); } }
-@keyframes pass { 0%, 40% { transform: none; opacity: 1; } 80% { transform: translateX(30px); opacity: 1; } 90%, 100% { transform: translateX(30px); opacity: 0; } }
+.loader {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--soft);
+}
+.bar {
+  transform-origin: 16px 14px;
+  animation: lift 1.6s ease-in-out infinite;
+}
+.payment {
+  animation: pass 1.6s ease-in-out infinite;
+}
+@keyframes lift {
+  0%,
+  25%,
+  100% {
+    transform: rotate(0);
+  }
+  45%,
+  80% {
+    transform: rotate(-48deg);
+  }
+}
+@keyframes pass {
+  0%,
+  40% {
+    transform: none;
+    opacity: 1;
+  }
+  80% {
+    transform: translateX(30px);
+    opacity: 1;
+  }
+  90%,
+  100% {
+    transform: translateX(30px);
+    opacity: 0;
+  }
+}

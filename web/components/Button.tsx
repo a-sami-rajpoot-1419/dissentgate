@@ -9,5 +9,9 @@ export function Button({ look = "solid", ...rest }: Look & ButtonHTMLAttributes<
 }
 
 export function ButtonLink({ look = "solid", href, children }: Look & { href: string; children: ReactNode }) {
-  return <Link href={href} className={`${styles.button} ${styles[look]}`}>{children}</Link>;
+  return (
+    <Link href={href} className={`${styles.button} ${styles[look]}`}>
+      {children}
+    </Link>
+  );
 }

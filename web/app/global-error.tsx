@@ -11,7 +11,11 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
         <main className="page prose">
           <h1>Something went wrong</h1>
           <p>The site didn&rsquo;t load.{error.digest ? ` Reference: ${error.digest}` : ""}</p>
-          <p><button type="button" onClick={reset} style={{ color: "var(--ground)" }}>Try again</button></p>
+          <p>
+            <button type="button" onClick={reset} style={{ color: "var(--ground)" }}>
+              Try again
+            </button>
+          </p>
         </main>
       </body>
     </html>

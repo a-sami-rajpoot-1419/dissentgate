@@ -1,14 +1,56 @@
-.figure { margin: 0.5rem 0; max-width: 34rem; }
-.figure svg { display: block; width: 100%; height: auto; font: 14px var(--font-text), sans-serif; }
-.figure text { fill: var(--text); }
-.figure figcaption { margin-top: 0.75rem; color: var(--soft); font-size: var(--size-small); }
-.figure rect { fill: var(--raised); stroke: var(--control); }
-.figure .group { fill: var(--panel); stroke: none; }
-.accent rect { stroke: var(--accent); }
-.approve rect { stroke: var(--approve); }
-.ask rect { stroke: var(--ask); }
-.block rect { stroke: var(--block); }
-.arrow, .dashed { fill: none; stroke: var(--soft); stroke-width: 1.4; }
-.dashed { stroke-dasharray: 5 4; }
-.life { stroke: var(--line); stroke-width: 1.4; }
-.tip { fill: var(--soft); }
+.figure {
+  margin: 0.5rem 0;
+  max-width: 34rem;
+}
+.figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font:
+    14px var(--font-text),
+    sans-serif;
+}
+.figure text {
+  fill: var(--text);
+}
+.figure figcaption {
+  margin-top: 0.75rem;
+  color: var(--soft);
+  font-size: var(--size-small);
+}
+.figure rect {
+  fill: var(--raised);
+  stroke: var(--control);
+}
+.figure .group {
+  fill: var(--panel);
+  stroke: none;
+}
+.accent rect {
+  stroke: var(--accent);
+}
+.approve rect {
+  stroke: var(--approve);
+}
+.ask rect {
+  stroke: var(--ask);
+}
+.block rect {
+  stroke: var(--block);
+}
+.arrow,
+.dashed {
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 1.4;
+}
+.dashed {
+  stroke-dasharray: 5 4;
+}
+.life {
+  stroke: var(--line);
+  stroke-width: 1.4;
+}
+.tip {
+  fill: var(--soft);
+}

@@ -21,7 +21,10 @@ async function find({ params }: Props): Promise<Page> {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const page = await find(props);
-  return { title: page.name, description: page.about ?? `${read(page).title}. A document of the DissentGate research project.` };
+  return {
+    title: page.name,
+    description: page.about ?? `${read(page).title}. A document of the DissentGate research project.`,
+  };
 }
 
 export default async function Document(props: Props) {
@@ -39,16 +42,24 @@ export default async function Document(props: Props) {
             <section key={group.title}>
               <h2>{group.title}</h2>
               <ul>
-                {pages.filter((other) => other.group === group.title).map((other) => (
-                  <li key={other.slug}><Link href={`/docs/${other.slug}`} aria-current={other === page ? "page" : undefined}>{other.name}</Link></li>
-                ))}
+                {pages
+                  .filter((other) => other.group === group.title)
+                  .map((other) => (
+                    <li key={other.slug}>
+                      <Link href={`/docs/${other.slug}`} aria-current={other === page ? "page" : undefined}>
+                        {other.name}
+                      </Link>
+                    </li>
+                  ))}
               </ul>
             </section>
           ))}
         </nav>
       </div>
       <article className={styles.page}>
-        <p className={styles.path}><Link href="/docs">All documents</Link> / {page.group}</p>
+        <p className={styles.path}>
+          <Link href="/docs">All documents</Link> / {page.group}
+        </p>
         <h1>{title}</h1>
         <p className="muted small">
           {generated ? "Made by a program from the experiment record. " : ""}
@@ -57,14 +68,42 @@ export default async function Document(props: Props) {
         {sections.length > 2 ? (
           <nav className={styles.contents} aria-label="On this page">
             <h2>On this page</h2>
-            <ul>{sections.map((section) => <li key={section.id}><a href={`#${section.id}`}>{section.words}</a></li>)}</ul>
+            <ul>
+              {sections.map((section) => (
+                <li key={section.id}>
+                  <a href={`#${section.id}`}>{section.words}</a>
+                </li>
+              ))}
+            </ul>
           </nav>
         ) : null}
-        {page.slug === "report" ? <Facts facts={{ "@type": "Report", headline: title, author: { "@type": "Person", name: author.name, url: author.portfolio }, license: "https://creativecommons.org/licenses/by/4.0/", inLanguage: "en" }} /> : null}
+        {page.slug === "report" ? (
+          <Facts
+            facts={{
+              "@type": "Report",
+              headline: title,
+              author: { "@type": "Person", name: author.name, url: author.portfolio },
+              license: "https://creativecommons.org/licenses/by/4.0/",
+              inLanguage: "en",
+            }}
+          />
+        ) : null}
         <Markdown tokens={body} file={page.file} />
         <nav className={styles.next} aria-label="Next and previous document">
-          {before ? <p><span>Before</span><Link href={`/docs/${before.slug}`}>{before.name}</Link></p> : <span />}
-          {after ? <p><span>Next</span><Link href={`/docs/${after.slug}`}>{after.name}</Link></p> : null}
+          {before ? (
+            <p>
+              <span>Before</span>
+              <Link href={`/docs/${before.slug}`}>{before.name}</Link>
+            </p>
+          ) : (
+            <span />
+          )}
+          {after ? (
+            <p>
+              <span>Next</span>
+              <Link href={`/docs/${after.slug}`}>{after.name}</Link>
+            </p>
+          ) : null}
         </nav>
       </article>
     </div>

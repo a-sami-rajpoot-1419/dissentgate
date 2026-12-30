@@ -5,7 +5,16 @@ import { DataTable } from "@/components/DataTable";
 import { DecisionBadge } from "@/components/DecisionBadge";
 import { Gate } from "@/components/Gate";
 import { Timeline } from "@/components/Timeline";
-import { type Changes, type Decision, decisionWords, money, type Step, type Stories, type Way, wayWords } from "@/lib/demo";
+import {
+  type Changes,
+  type Decision,
+  decisionWords,
+  money,
+  type Step,
+  type Stories,
+  type Way,
+  wayWords,
+} from "@/lib/demo";
 import { chanceText } from "@/lib/results";
 import styles from "./Demo.module.css";
 import { CluesList, PaymentFacts } from "./PaymentFacts";
@@ -24,7 +33,10 @@ const ideas: { name: string; changes: Changes }[] = [
   { name: "Pay online instead", changes: { way: "online" } },
   { name: "Spend $900 on electronics online", changes: { amount: 900, shop_type: "5732", way: "online" } },
   { name: "Pay in Rome", changes: { place: "rome", way: "chip" } },
-  { name: "Swipe $900 for electronics in Rome", changes: { amount: 900, shop_type: "5732", place: "rome", way: "swipe" } },
+  {
+    name: "Swipe $900 for electronics in Rome",
+    changes: { amount: 900, shop_type: "5732", place: "rome", way: "swipe" },
+  },
   { name: "Pay 2 minutes after the last one", changes: { minutes_after_last: 2 } },
 ];
 type Attempt = { label: string; decision: Decision; chance: number };
@@ -41,10 +53,22 @@ export function Lab({ stories }: { stories: Stories }) {
     <>
       <div className={styles.cards} role="group" aria-label="Choose a card">
         {stories.stories.map((s) => (
-          <button key={s.id} type="button" aria-pressed={s.id === at.story} onClick={() => setAt({ story: s.id, step: 0 })}>{s.title}</button>
+          <button
+            key={s.id}
+            type="button"
+            aria-pressed={s.id === at.story}
+            onClick={() => setAt({ story: s.id, step: 0 })}
+          >
+            {s.title}
+          </button>
         ))}
       </div>
-      <Timeline steps={story.steps} current={at.step} earlier={story.earlier_payments} onPick={(next) => setAt({ ...at, step: next })} />
+      <Timeline
+        steps={story.steps}
+        current={at.step}
+        earlier={story.earlier_payments}
+        onPick={(next) => setAt({ ...at, step: next })}
+      />
       <Bench key={`${at.story} ${at.step}`} at={at} step={step} stories={stories} />
     </>
   );
@@ -66,7 +90,9 @@ function Bench({ at, step, stories }: { at: Omit<Question, "changes">; step: Ste
   }, [changed, now, label]);
 
   const set = (more: Changes) =>
-    setChanges((old) => Object.fromEntries(Object.entries({ ...old, ...more }).filter(([, value]) => value !== undefined)));
+    setChanges((old) =>
+      Object.fromEntries(Object.entries({ ...old, ...more }).filter(([, value]) => value !== undefined)),
+    );
 
   return (
     <section className={styles.desk} aria-label="Change a payment">
@@ -76,7 +102,14 @@ function Bench({ at, step, stories }: { at: Omit<Question, "changes">; step: Ste
           <h2>Try one of these</h2>
           <div className={styles.ideas}>
             {ideas.map((idea) => (
-              <button key={idea.name} type="button" aria-pressed={describe(idea.changes, stories) === label} onClick={() => setChanges(idea.changes)}>{idea.name}</button>
+              <button
+                key={idea.name}
+                type="button"
+                aria-pressed={describe(idea.changes, stories) === label}
+                onClick={() => setChanges(idea.changes)}
+              >
+                {idea.name}
+              </button>
             ))}
           </div>
         </div>
@@ -93,23 +126,56 @@ function Bench({ at, step, stories }: { at: Omit<Question, "changes">; step: Ste
               </div>
               <div>
                 <p className="muted">{changed ? "After your change" : "Now change something"}</p>
-                {changed ? <><DecisionBadge decision={now.decision} large /><p>Chance of fraud: <strong>{chanceText(now.chance)}</strong></p></> : null}
+                {changed ? (
+                  <>
+                    <DecisionBadge decision={now.decision} large />
+                    <p>
+                      Chance of fraud: <strong>{chanceText(now.chance)}</strong>
+                    </p>
+                  </>
+                ) : null}
               </div>
               <Gate decision={now.decision} />
             </div>
             <ChanceScale chance={now.chance} {...(changed && { from: before.judgement.chance })} />
-            {changed ? <p><strong>{label}.</strong> {effect(before.judgement, now)}</p> : null}
-            {changed ? <div><Button look="line" onClick={() => setChanges({})}>Put it back</Button></div> : null}
+            {changed ? (
+              <p>
+                <strong>{label}.</strong> {effect(before.judgement, now)}
+              </p>
+            ) : null}
+            {changed ? (
+              <div>
+                <Button look="line" onClick={() => setChanges({})}>
+                  Put it back
+                </Button>
+              </div>
+            ) : null}
             {attempts.length > 0 ? (
               <DataTable
                 caption="What you tried on this payment"
                 head={["Change", "Chance", "Decision"]}
-                rows={attempts.map((a) => [a.label, chanceText(a.chance), <DecisionBadge key={a.label} decision={a.decision} />])}
+                rows={attempts.map((a) => [
+                  a.label,
+                  chanceText(a.chance),
+                  <DecisionBadge key={a.label} decision={a.decision} />,
+                ])}
               />
             ) : null}
-            <details><summary>What the gate sees {changed ? "after your change" : "now"}</summary><CluesList clues={now.clues} /></details>
+            <details>
+              <summary>What the gate sees {changed ? "after your change" : "now"}</summary>
+              <CluesList clues={now.clues} />
+            </details>
           </div>
-        ) : <Waiting problem={after.problem ?? before.problem} slow={after.slow || before.slow} onRetry={() => { before.retry(); after.retry(); }} />}
+        ) : (
+          <Waiting
+            problem={after.problem ?? before.problem}
+            slow={after.slow || before.slow}
+            onRetry={() => {
+              before.retry();
+              after.retry();
+            }}
+          />
+        )}
       </div>
     </section>
   );
@@ -132,32 +198,78 @@ function Controls({ step, stories, changes, onChange }: ControlsProps) {
   return (
     <fieldset className={styles.form}>
       <legend>Or change it yourself. The answer updates as you go.</legend>
-      <label>Amount in dollars
-        <input type="number" inputMode="decimal" min="0.01" max="20000" step="0.01" value={typed} aria-invalid={!valid} onChange={(event) => setTyped(event.target.value)} />
+      <label>
+        Amount in dollars
+        <input
+          type="number"
+          inputMode="decimal"
+          min="0.01"
+          max="20000"
+          step="0.01"
+          value={typed}
+          aria-invalid={!valid}
+          onChange={(event) => setTyped(event.target.value)}
+        />
         {valid ? null : <span role="alert">Enter an amount from 0.01 to 20,000.</span>}
       </label>
-      <label>Paid by
-        <select value={way} onChange={(event) => { const next = event.target.value as Way; onChange({ way: next === step.way ? undefined : next, ...(next === "online" && { place: undefined }) }); }}>
-          {Object.entries(wayWords).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+      <label>
+        Paid by
+        <select
+          value={way}
+          onChange={(event) => {
+            const next = event.target.value as Way;
+            onChange({ way: next === step.way ? undefined : next, ...(next === "online" && { place: undefined }) });
+          }}
+        >
+          {Object.entries(wayWords).map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
         </select>
       </label>
-      <label>Shop
-        <select value={changes.shop_type ?? ""} onChange={(event) => onChange({ shop_type: event.target.value || undefined })}>
+      <label>
+        Shop
+        <select
+          value={changes.shop_type ?? ""}
+          onChange={(event) => onChange({ shop_type: event.target.value || undefined })}
+        >
           <option value="">As it was</option>
-          {stories.shop_types.map((shop) => <option key={shop.id} value={shop.id}>{shop.name}, a new shop</option>)}
+          {stories.shop_types.map((shop) => (
+            <option key={shop.id} value={shop.id}>
+              {shop.name}, a new shop
+            </option>
+          ))}
         </select>
       </label>
-      <label>Place
-        <select disabled={way === "online"} value={changes.place ?? ""} onChange={(event) => onChange({ place: event.target.value || undefined })}>
+      <label>
+        Place
+        <select
+          disabled={way === "online"}
+          value={changes.place ?? ""}
+          onChange={(event) => onChange({ place: event.target.value || undefined })}
+        >
           <option value="">{way !== "online" && step.way === "online" ? "The card's usual town" : "As it was"}</option>
           <option value="home">The card&rsquo;s usual town</option>
-          {stories.places.map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
+          {stories.places.map((place) => (
+            <option key={place.id} value={place.id}>
+              {place.name}
+            </option>
+          ))}
         </select>
       </label>
-      <label>Time after the last payment
-        <select value={changes.minutes_after_last ?? ""} onChange={(event) => onChange({ minutes_after_last: Number(event.target.value) || undefined })}>
+      <label>
+        Time after the last payment
+        <select
+          value={changes.minutes_after_last ?? ""}
+          onChange={(event) => onChange({ minutes_after_last: Number(event.target.value) || undefined })}
+        >
           <option value="">As it was</option>
-          {gaps.map(([minutes, name]) => <option key={minutes} value={minutes}>{name}</option>)}
+          {gaps.map(([minutes, name]) => (
+            <option key={minutes} value={minutes}>
+              {name}
+            </option>
+          ))}
         </select>
       </label>
     </fieldset>

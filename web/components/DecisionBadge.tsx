@@ -12,7 +12,15 @@ const shapes: Record<Decision, string> = {
 export function DecisionBadge({ decision, large = false }: { decision: Decision; large?: boolean }) {
   return (
     <span className={`${styles.badge} ${styles[decision]} ${large ? styles.large : ""}`}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
         <path d={shapes[decision]} />
       </svg>
       {decisionWords[decision]}

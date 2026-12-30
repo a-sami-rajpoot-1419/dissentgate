@@ -21,7 +21,15 @@ export function Diagram({ code }: { code: string }) {
     <figure className={styles.figure}>
       <svg viewBox={`0 0 400 ${drawing.height}`} role="img" aria-label={`${title}. ${about}`}>
         <defs>
-          <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <marker
+            id="tip"
+            viewBox="0 0 8 8"
+            refX="7"
+            refY="4"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto-start-reverse"
+          >
             <path d="M0 0 8 4 0 8Z" className={styles.tip} />
           </marker>
         </defs>
@@ -35,13 +43,47 @@ export function Diagram({ code }: { code: string }) {
 type Look = "plain" | "accent" | "approve" | "ask" | "block";
 const LINE = 17;
 
-function Words({ x, y, lines, end = false, start = false }: { x: number; y: number; lines: string[]; end?: boolean; start?: boolean }) {
+function Words({
+  x,
+  y,
+  lines,
+  end = false,
+  start = false,
+}: {
+  x: number;
+  y: number;
+  lines: string[];
+  end?: boolean;
+  start?: boolean;
+}) {
   const top = y - ((lines.length - 1) * LINE) / 2;
-  return <text textAnchor={end ? "end" : start ? "start" : "middle"}>{lines.map((line, i) => <tspan key={line} x={x} y={top + i * LINE} dominantBaseline="central">{line}</tspan>)}</text>;
+  return (
+    <text textAnchor={end ? "end" : start ? "start" : "middle"}>
+      {lines.map((line, i) => (
+        <tspan key={line} x={x} y={top + i * LINE} dominantBaseline="central">
+          {line}
+        </tspan>
+      ))}
+    </text>
+  );
 }
 
 /** A box around its middle point. */
-function Box({ x, y, w, h = 40, lines, look = "plain" }: { x: number; y: number; w: number; h?: number; lines: string[]; look?: Look }) {
+function Box({
+  x,
+  y,
+  w,
+  h = 40,
+  lines,
+  look = "plain",
+}: {
+  x: number;
+  y: number;
+  w: number;
+  h?: number;
+  lines: string[];
+  look?: Look;
+}) {
   return (
     <g className={styles[look]}>
       <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx="5" />
@@ -50,7 +92,9 @@ function Box({ x, y, w, h = 40, lines, look = "plain" }: { x: number; y: number;
   );
 }
 
-const Arrow = ({ d, dashed = false }: { d: string; dashed?: boolean }) => <path d={d} className={dashed ? styles.dashed : styles.arrow} markerEnd="url(#tip)" />;
+const Arrow = ({ d, dashed = false }: { d: string; dashed?: boolean }) => (
+  <path d={d} className={dashed ? styles.dashed : styles.arrow} markerEnd="url(#tip)" />
+);
 
 function FinalModel() {
   return (
@@ -135,7 +179,9 @@ function OnePayment() {
   const [browser, website, service] = [62, 194, 322];
   return (
     <>
-      {[browser, website, service].map((x) => <path key={x} d={`M${x} 40V432`} className={styles.life} />)}
+      {[browser, website, service].map((x) => (
+        <path key={x} d={`M${x} 40V432`} className={styles.life} />
+      ))}
       <Box x={browser} y={22} w={110} lines={["Browser"]} />
       <Box x={website} y={22} w={110} lines={["Website"]} />
       <Box x={service} y={22} w={122} lines={["Model service"]} look="accent" />

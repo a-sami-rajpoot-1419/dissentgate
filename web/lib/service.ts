@@ -33,7 +33,8 @@ export async function askService(path: string, body?: string): Promise<Response>
     const { message } = (await answer.json()) as { message: string };
     return reply(422, message);
   }
-  if (answer.status === 503) return reply(503, "The model is busy. Try again in a few seconds.", { "retry-after": "3" });
+  if (answer.status === 503)
+    return reply(503, "The model is busy. Try again in a few seconds.", { "retry-after": "3" });
   console.error("model service refused", answer.status, answer.headers.get("x-request-id"));
   return reply(502, "The model didn't answer. Try again in a minute.");
 }
