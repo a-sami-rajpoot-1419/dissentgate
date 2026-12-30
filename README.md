@@ -2,6 +2,8 @@
 
 **Should fraud models vote, or should one model remember the card?** A research project with a live demo, where every experiment is recorded, failures included.
 
+**[Open the live site](https://dissentgate.vercel.app)** · [Try the demo](https://dissentgate.vercel.app/demo)
+
 [Report](docs/REPORT.md) · [Benchmarks](docs/BENCHMARKS.md) · [Methods](docs/METHODS.md) · [Model card](docs/MODEL_CARD.md) · [Repeat the work](docs/REPRODUCE.md)
 
 ## What we found

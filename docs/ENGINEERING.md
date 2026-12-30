@@ -1,13 +1,13 @@
 # Engineering and security rules
 
-These apply to every change. "Check" says how each rule is enforced. A rule whose check does not exist yet is **not** enforced yet. The limit per visitor is switched on at launch, see [Deployment](DEPLOYMENT.md).
+These apply to every change. "Check" says how each rule is enforced. A rule whose check does not exist yet is **not** enforced yet. The limit per visitor is set on Vercel, see [Deployment](DEPLOYMENT.md).
 
 ## Secrets and data
 
 | Rule | Check |
 |---|---|
 | Secrets live only in environment variables. The app refuses to start if one is missing | Secret scan on every push (active), start-up test |
-| The browser never receives a server key. Only the website's server knows the token | Review; build scan planned before launch |
+| The browser never receives a server key. Only the website's server knows the token | Review; every release searches the public browser code |
 | No real personal or payment data. Research uses public data; the website shows simulated cards only | Input rules, review |
 | Datasets, model files and logs are not committed | `.gitignore` (active) |
 | Logs never contain secrets, tokens or full inputs | Log test |
@@ -27,7 +27,7 @@ Checked against the OWASP API Security Top 10 (2023) before release.
 
 - **Input:** strict types, ranges and lengths; unknown fields rejected; body limit 64 KB. No file uploads in version 1.
 - **Access:** the service answers only to the website's token. There are no user accounts.
-- **Limits on use:** each server judges four payments at a time and answers 503 with `Retry-After` when it is full. A limit per visitor is planned at the website's edge before launch.
+- **Limits on use:** each server judges four payments at a time and answers 503 with `Retry-After` when it is full. Vercel's firewall allows each visitor 60 requests a minute.
 - **Time limits:** every outside call has one. Retries are limited and spaced out.
 - **If a chance cannot be worked out:** the payment goes to a person. It is never approved silently.
 - **Browser safety:** security headers, a content policy, escaped output and no cookies. Other sites cannot use a visitor's browser to call the demo.
