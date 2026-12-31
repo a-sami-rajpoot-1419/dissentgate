@@ -1,6 +1,6 @@
 # Deployment
 
-**Status, 30 December 2026: live at [dissentgate.vercel.app](https://dissentgate.vercel.app).** The first release went through the pipeline below, with the owner's approval. Going back has been rehearsed on a laptop, not yet on Vercel.
+**Status, 31 December 2026: live at [dissentgate.vercel.app](https://dissentgate.vercel.app).** The first release went through the pipeline below, with the owner's approval. Going back to an older version has been tried on Vercel and works.
 
 ## Where each part goes
 
@@ -66,7 +66,9 @@ The service's folder is put together by [`service/stage.sh`](../service/stage.sh
 
 Run the `release` workflow by hand and give it the last good commit. It takes the same path as any release: checks, approval, tests. This works for any commit released through it, however old, and also brings back the model that belongs to it. To stop all releases, set `RELEASE_ENABLED` to `false`.
 
-**Rehearsed on a laptop, 30 December 2026:** version A was released, then B, then A again, with the service in its container. The tests passed each time, and they refused A while B was running. **Not tried yet:** the same on Vercel.
+**Rehearsed on a laptop, 30 December 2026:** version A was released, then B, then A again, with the service in its container. The tests passed each time, and they refused A while B was running.
+
+**Tried on Vercel, 31 December 2026:** the version before the live one was released, then the live one again. Both passed the release tests.
 
 ## Set up once, done at launch
 
@@ -102,7 +104,7 @@ Set the new value on the service and on the website, then release both again. Be
 - [x] Limit on requests per visitor switched on
 - [x] Current free limits checked on the hosts' own pages
 - [x] Release tried on Vercel
-- [ ] Going back tried on Vercel
+- [x] Going back tried on Vercel, 31 December 2026
 - [x] Small load test
 - [x] Going back rehearsed on a laptop
 - [x] Legal pages approved by the owner, 30 December 2026

@@ -87,7 +87,7 @@ Boosted trees look at each payment twice. The second look also knows what the ca
 
 ## Status
 
-The research, the model, the service and the main pages of the website are finished. The public site is not online yet.
+The research, the model, the service and the website are finished. The site has been [live](https://dissentgate.vercel.app) since 30 December 2026.
 
 The project began as an SMS spam experiment. That code is in the git history, and its design notes are in [docs/archive](docs/archive).
 
